@@ -30,5 +30,23 @@
     let script="";if(data.script){let source;try{source=new URL(data.script);}catch{throw invalid();}if(source.protocol!=="https:"||!["scripting.nulls.gg","scripting.donutquine.dev"].includes(source.hostname))throw invalid();const match=source.pathname.match(/^\/(?:api\/)?scripts\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/content)?\/?$/i);if(!match)throw invalid();script=match[1].toLowerCase();}
     return {values,brawlers:[...new Set(bans)].sort((a,b)=>a-b),script};
   }
-  root.BATTLE_RULES = { initial, validate, decodeRoom };
+  const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  const DELTA = new Set([0, 1, 2, 3, 4, 5, 9, 11, 15]);
+  function base62(bytes) {
+    let zeros = 0; while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+    let number = bytes.length ? BigInt("0x" + [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("")) : 0n;
+    let result = ""; while (number > 0n) { result = ALPHABET[Number(number % 62n)] + result; number /= 62n; }
+    return "0".repeat(zeros) + result || "0";
+  }
+  /** nullsbrawl:// link for a battle; checked against shared/vectors.json like the app and the CLI. */
+  function link(config, id, token, values, banned = [], map = null) {
+    validate(config, values);
+    const bp = values.map((value, i) => value - (DELTA.has(i) ? config.defaults[i] : 0));
+    const bc = [...new Set(banned.map(Number))].sort((a, b) => a - b);
+    const payload = { realm: "experiment:scripts", script: `https://scripting.nulls.gg/api/scripts/${id}/content?token=${encodeURIComponent(token)}`, bp, bc };
+    const room = typeof map === "string" ? map.trim() : "";
+    if (room) payload.map = room;
+    return `nullsbrawl://createAndJoinRoom?roomname=params:v2:${base62(new TextEncoder().encode(JSON.stringify(payload)))}&friendly=1&side=0`;
+  }
+  root.BATTLE_RULES = { initial, validate, decodeRoom, link };
 })(globalThis);

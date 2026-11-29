@@ -15,7 +15,7 @@ import { Script } from "node:vm";
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const read = path => readFileSync(join(root, path), "utf8");
 
-for (const path of ["web/app.js", "web/script-source.js", "web/settings-sync.js", "web/battle-rules.js"]) {
+for (const path of ["web/app.js", "web/script-source.js", "web/settings-sync.js", "web/battle-rules.js", "web/catalog-tools.js"]) {
   new Script(read(path), { filename: path });
 }
 
@@ -141,12 +141,15 @@ const page = read("web/index.html")
   .replace("__SETTINGS_SYNC__", () => escape(read("web/settings-sync.js")))
   .replace("__SCRIPT__", () => escape(app))
   .replace("__BATTLE_RULES__", () => escape(read("web/battle-rules.js")))
+  .replace("__CATALOG_TOOLS__", () => escape(read("web/catalog-tools.js")))
+  // Same version as the installer: tauri.conf.json, stamped from VERSION by the release workflow.
+  .replace("__VERSION__", () => JSON.stringify(JSON.parse(read("desktop/src-tauri/tauri.conf.json")).version))
   .replace("__I18N__", () => JSON.stringify(locales))
   .replace("__BATTLE__", () => JSON.stringify(JSON.parse(read("web/battle-config.json"))))
   .replace("__BRAWLERS__", () => read("web/brawlers.json"))
   .replace("__BRAWLER_ICONS__", () => JSON.stringify(brawlerIcons));
 
-if (/__STYLE__|__SCRIPT__|__BATTLE__|__I18N__|__BRAWLERS__|__BRAWLER_ICONS__|__SCRIPT_SOURCE__|__SETTINGS_SYNC__|__BATTLE_RULES__/.test(page)) {
+if (/__STYLE__|__SCRIPT__|__BATTLE__|__I18N__|__BRAWLERS__|__BRAWLER_ICONS__|__SCRIPT_SOURCE__|__SETTINGS_SYNC__|__BATTLE_RULES__|__CATALOG_TOOLS__|__VERSION__/.test(page)) {
   throw new Error("Не подставился один из ресурсов страницы");
 }
 

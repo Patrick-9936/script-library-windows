@@ -1,11 +1,19 @@
 {
   "product": "Script Library for Windows",
-  "release": "v1.0.0",
+  "release": "v1.8.0",
   "architecture": "x64",
-  "supportedWindows": ["Windows 10", "Windows 11"],
-  "unsupportedWindows": ["Windows 7", "Windows 8", "Windows 8.1"],
+  "supportedWindows": [
+    "Windows 10",
+    "Windows 11"
+  ],
+  "unsupportedWindows": [
+    "Windows 7",
+    "Windows 8",
+    "Windows 8.1"
+  ],
   "assets": [
     "Script-Library-Setup-x64-setup.exe",
     "Script-Library-Windows.exe"
-  ]
+  ],
+  "$comment": "Windows ships in the shared release of nb-scripts-authors (tag vX.Y.Z) together with Android and the CLI."
 }

@@ -1,10 +1,15 @@
 (() => {
   const main = document.getElementById("main");
   let activeCodeDialog = null,bindingPreferences=false,recentVisible=25,authorPageIndex=0;
-  const state = { catalog: null, user: null, restoring: true, own: [], ownLoaded: false, maps: [], mapsLoaded: false, mapsLoading: false, favorites: new Set(), codes: new Map(), codeVersions: new Map(), query: "", scope: "all", sort: "random", seed: Math.random(), visible: 60, detail: null, author: null, authorScripts: null, params: [], indexing: false, editor: null, permissions:null, permissionOwner:"", catalogError:"" };
+  const state = { catalog: null, user: null, restoring: true, own: [], ownLoaded: false, maps: [], mapsLoaded: false, mapsLoading: false, favorites: new Set(), codes: new Map(), codeVersions: new Map(), query: "", scope: "all", sort: "random", seed: Math.random(), visible: 60, detail: null, author: null, authorScripts: null, params: [], indexing: false, editor: null, permissions:null, permissionOwner:"", catalogError:"", authorFilter:"", period:"", withMap:false, onlyFavorites:false, authorQuery:"", authorSort:"new", updates:[] };
   const languages = ["system", "en", "ru", "kk", "uk", "be", "pl", "sr", "hu", "zh-Hans", "ja", "pt-BR", "es", "it", "de", "nl"];
   const bundled = location.hostname === "patrick-9936.github.io";
-  const apiOrigin = bundled ? "https://sl.3-107-57-112.sslip.io" : "";
+  // The VPS is retired: login and private calls go through the Supabase Edge Function,
+  // and the public catalog is a static file built by GitHub Actions.
+  const apiOrigin = bundled ? "https://esmqzozbwufdixcxgtts.supabase.co/functions/v1/library-proxy" : "";
+  const STATIC_CATALOG = "https://raw.githubusercontent.com/Patrick-9936/nb-scripts-authors/catalog/catalog.json";
+  const STATIC_PARAMETERS = "https://raw.githubusercontent.com/Patrick-9936/nb-scripts-authors/catalog/parameters.json";
+  const STATIC_MAX_AGE = 3 * 3600000;
   const publicOrigin = location.origin;
   const routePath = () => bundled && location.hash.startsWith("#/") ? location.hash.slice(1) : location.pathname;
   const routeHref = path => bundled ? "#" + path : path;
@@ -74,6 +79,8 @@
   const fetchJson = async (path, options = {}) => {
     const headers = new Headers(options.headers || {});
     if (bundled && localSession) headers.set("x-script-library-session", localSession);
+    // Fail at once offline instead of waiting for the timeout on every request.
+    if (navigator.onLine === false) { const error = new Error(tr("Нет подключения к сети.")); error.status = 0; error.offline = true; throw error; }
     const response = await fetch(apiOrigin + path, { credentials: bundled ? "omit" : "same-origin", ...options, signal:options.signal||AbortSignal.timeout(25000), headers });
     if(response.ok&&bundled){const refreshed=response.headers.get("x-script-library-session");if(refreshed){localSession=refreshed;sessionStore.set(refreshed,!!localStorage.getItem("script-library-remembered"));}}
     let body;
@@ -96,7 +103,7 @@
   const date = raw => raw ? new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(raw)) : tr("Без даты");
   const randomRank = id => { let hash = 2166136261; for (const c of id + state.seed) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619); return hash >>> 0; };
   const label = (text, value) => `<div><span>${e(tr(text))}</span>${e(value)}</div>`;
-  const actionIcons = { battle:"play", code:"code", "download-code":"download", "share-script":"share", "share-author":"share", favorite:"heart",favorites:"heart",mine:"file",maps:"map",new:"plus",logout:"logout","delete-script":"trash","account-settings":"settings","stats":"stats", "clear-recent":"trash", "retry-session":"refresh", "block-script":"block", "block-author":"block","toggle-random-author":"shuffle", edit:"edit", publish:"upload", index:"code", shuffle:"shuffle", "script-releases":"history", "close-code":"close", "ban-brawlers":"block", "unban-brawlers":"check", "create-preset":"plus", "save-preset":"save", "rename-preset":"edit", "delete-preset":"trash", "save-battle":"save", "reset-battle":"refresh", "import-battle":"upload", "import-map":"upload", "open-map":"play", "rename-map":"edit", "delete-map":"trash", "recent":"history", "open-query":"code", "sync-now":"refresh", "site-changes":"history", "open-reference":"connect", "register-account":"plus", "nulls-connect":"connect", "quick-favorite":"heart", "quick-share":"share", "quick-download":"download" };
+  const actionIcons = { battle:"play", code:"code", "reset-filters":"refresh", "mark-updates-seen":"check", "enable-notifications":"history", "download-code":"download", "share-script":"share", "share-author":"share", favorite:"heart",favorites:"heart",mine:"file",maps:"map",new:"plus",logout:"logout","delete-script":"trash","account-settings":"settings","stats":"stats", "clear-recent":"trash", "retry-session":"refresh", "block-script":"block", "block-author":"block","toggle-random-author":"shuffle", edit:"edit", publish:"upload", index:"code", shuffle:"shuffle", "script-releases":"history", "close-code":"close", "ban-brawlers":"block", "unban-brawlers":"check", "create-preset":"plus", "save-preset":"save", "rename-preset":"edit", "delete-preset":"trash", "save-battle":"save", "reset-battle":"refresh", "import-battle":"upload", "import-map":"upload", "open-map":"play", "rename-map":"edit", "delete-map":"trash", "recent":"history", "open-query":"code", "sync-now":"refresh", "site-changes":"history", "open-reference":"connect", "register-account":"plus", "nulls-connect":"connect", "quick-favorite":"heart", "quick-share":"share", "quick-download":"download" };
   const compactActions = new Set(["download-code", "share-script", "share-author", "favorite", "block-script", "block-author", "close-code","delete-script","quick-favorite","quick-share","quick-download"]);
   const icon = name => `<svg class="action-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const button = (text, action, cls = "") => { const compact = compactActions.has(action), title = tr(text); return `<button type="button" class="button ${cls} ${compact ? "compact-action" : ""}" data-action="${action}" ${["favorite", "block-script", "block-author"].includes(action) ? `aria-pressed="${cls.includes("is-active")}"` : ""} title="${e(title)}" aria-label="${e(title)}">${actionIcons[action] ? icon(actionIcons[action]) : ""}<span${compact ? ' class="sr-only"' : ""}>${e(title)}</span></button>`; };
@@ -116,7 +123,7 @@
   function card(script) {
     cardScripts.set(script.uuid,script);
     const author = script.author_username ? "@" + script.author_username : script.author_name || "";
-    return `<article class="script-card"><a class="script-card-link" href="${e(routeHref("/scripts/" + script.uuid))}" data-route="/scripts/${e(script.uuid)}"><h2 class="script-title">${e(script.name || tr("Без названия"))}</h2><p class="script-author">${e(author)}</p><p class="script-desc">${e(script.description || tr("Описание не добавлено"))}</p><div class="script-bottom"><span>${e(script.published_at ? date(script.published_at) : tr("Черновик"))}</span><span>${e(script.uuid.slice(0, 8))}</span></div></a><div class="card-quick" data-script-id="${e(script.uuid)}">${button(state.favorites.has(script.uuid)?"Удалить из избранного":"Добавить в избранное","quick-favorite",state.favorites.has(script.uuid)?"is-active":"")}${button("Поделиться скриптом","quick-share")}${button("Скачать .lua","quick-download")}</div></article>`;
+    return `<article class="script-card"><a class="script-card-link" href="${e(routeHref("/scripts/" + script.uuid))}" data-route="/scripts/${e(script.uuid)}"><h2 class="script-title">${e(script.name || tr("Без названия"))}</h2>${state.updates.some(item => item.uuid === script.uuid) ? `<span class="updated-tag">${e(tr("Обновлён"))}</span>` : ""}<p class="script-author">${e(author)}</p><p class="script-desc">${e(script.description || tr("Описание не добавлено"))}</p><div class="script-bottom"><span>${e(script.published_at ? date(script.published_at) : tr("Черновик"))}</span><span>${e(script.uuid.slice(0, 8))}</span></div></a><div class="card-quick" data-script-id="${e(script.uuid)}">${button(state.favorites.has(script.uuid)?"Удалить из избранного":"Добавить в избранное","quick-favorite",state.favorites.has(script.uuid)?"is-active":"")}${button("Поделиться скриптом","quick-share")}${button("Скачать .lua","quick-download")}</div></article>`;
   }
   function loadingSkeleton(label="Загрузка…") {return `<div role="status" class="loading-caption">${e(tr(label))}</div><div class="grid skeleton-grid" aria-hidden="true">${Array.from({length:6},()=>'<div class="skeleton-card"><i></i><i></i><i></i><i></i></div>').join("")}</div>`;}
   function catalogPlaceholder(){return state.catalogError?`<div class="empty">${e(state.catalogError)}<br><br>${button("Обновить","refresh")}</div>`:loadingSkeleton("Загружаю авторов…");}
@@ -135,7 +142,7 @@
       };
       return String(fields[state.scope] || "").toLocaleLowerCase().includes(query);
     });
-    scripts = [...scripts];
+    scripts = window.CATALOG_TOOLS.filterScripts(scripts, { author: state.authorFilter, period: state.period, withMap: state.withMap, only: state.onlyFavorites && state.user ? state.favorites : null });
     if (state.sort === "random") scripts.sort((a, b) => randomRank(a.uuid) - randomRank(b.uuid));
     if (state.sort === "new") scripts.sort((a, b) => (b.published_at || b.created_at || "").localeCompare(a.published_at || a.created_at || ""));
     if (state.sort === "old") scripts.sort((a, b) => (a.published_at || a.created_at || "").localeCompare(b.published_at || b.created_at || ""));
@@ -155,10 +162,53 @@
       if (count) count.textContent = `${items.length} ${tr("скриптов")}`;
       return;
     }
-    main.innerHTML = heading(tr("Библиотека"), tr("Скрипты из списка авторов"), catalog ? `${items.length} ${tr("скриптов")}` : "").replace('<span class="count">', '<span id="library-count" class="count">') + scriptNotice() + `<div class="reference-action">${button("Открыть по UUID / ссылке","open-reference")}</div>` +
+    main.innerHTML = heading(tr("Библиотека"), tr("Скрипты из списка авторов"), catalog ? `${items.length} ${tr("скриптов")}` : "").replace('<span class="count">', '<span id="library-count" class="count">') + scriptNotice() + updatesBanner() + `<div class="reference-action">${button("Открыть по UUID / ссылке","open-reference")}</div>` +
       `<div class="toolbar"><label class="field"><span>${e(tr("Поиск"))}</span><input id="search" class="input" type="search" autocomplete="off" placeholder="${e(tr("Название, автор, описание, код или UUID"))}" value="${e(state.query)}"></label><label class="field"><span>${e(tr("ИСКАТЬ В"))}</span><select id="scope" class="select">${[["all","Везде"],["title","Название"],["author","Автор"],["description","Описание"],["code","Код"]].map(([v,t]) => `<option value="${v}" ${state.scope === v ? "selected" : ""}>${e(tr(t))}</option>`).join("")}</select></label><label class="field"><span>${e(tr("СОРТИРОВКА"))}</span><select id="sort" class="select">${[["random","Случайно"],["new","Сначала новые"],["old","Сначала старые"],["az","Название А–Я"],["za","Название Я–А"],["updated","Обновлённые"]].map(([v,t]) => `<option value="${v}" ${state.sort === v ? "selected" : ""}>${e(tr(t))}</option>`).join("")}</select></label></div>` +
+      libraryFilters() +
       `<div id="query-reference" class="query-reference">${scriptReference(state.query)||/nullsbrawl:\/\//i.test(state.query)?button("Открыть скрипт или конфигурацию","open-query"):""}</div><div class="toolbar-note"><span>${e(tr("Везде — название, автор, описание, UUID и загруженный код. Случайно — случайный порядок."))}</span><div class="actions">${button(state.indexing ? "Индексирование…" : "Индексировать код", "index", "small")}${state.sort === "random" ? button("Перемешать", "shuffle", "small") : ""}</div></div>` +
       `<div id="library-results">${results}</div>`;
+  }
+  function libraryFilters() {
+    const authors = [...(state.catalog?.authors || [])].sort((a, b) => a.name.localeCompare(b.name, navigator.language));
+    const option = (value, text, selected) => `<option value="${e(value)}" ${selected ? "selected" : ""}>${e(text)}</option>`;
+    return `<div class="toolbar library-filters"><label class="field"><span>${e(tr("Автор"))}</span><select id="author-filter" class="select">${option("", tr("Все авторы"), !state.authorFilter)}${authors.map(author => option(author.uuid, `${author.name} · @${author.username}`, state.authorFilter === author.uuid)).join("")}</select></label>` +
+      `<label class="field"><span>${e(tr("Обновлено"))}</span><select id="period" class="select">${[["", "За всё время"], ["7", "За неделю"], ["30", "За месяц"], ["90", "За 3 месяца"]].map(([value, text]) => option(value, tr(text), state.period === value)).join("")}</select></label>` +
+      `<label class="remember"><input id="with-map" type="checkbox" ${state.withMap ? "checked" : ""}>${e(tr("Только с картой"))}</label>` +
+      (state.user ? `<label class="remember"><input id="only-favorites" type="checkbox" ${state.onlyFavorites ? "checked" : ""}>${e(tr("Только избранное"))}</label>` : "") +
+      (state.authorFilter || state.period || state.withMap || state.onlyFavorites ? button("Сбросить фильтры", "reset-filters", "small") : "") + `</div>`;
+  }
+  /** Banner listing favorites changed since they were last opened. */
+  function updatesBanner() {
+    if (!state.user || !state.updates.length) return "";
+    const items = state.updates.slice(0, 5).map(script => `<li><a href="${e(routeHref("/scripts/" + script.uuid))}" data-route="/scripts/${e(script.uuid)}">${e(script.name || tr("Без названия"))}</a> · ${e(date(script.updated_at || script.published_at))}</li>`).join("");
+    const notify = "Notification" in window && Notification.permission === "default" ? button("Уведомлять в браузере", "enable-notifications", "small") : "";
+    return `<div class="panel updates-banner"><p class="eyebrow">${e(tr("Обновления избранного"))}</p><h2>${e(tr("Обновились скрипты из избранного"))}: ${state.updates.length}</h2><ul>${items}</ul><div class="actions">${button("Отметить просмотренными", "mark-updates-seen", "small")}${notify}</div></div>`;
+  }
+  const seenKey = () => "favorite-seen:" + (state.user?.uuid || "");
+  function readSeen() { try { const value = JSON.parse(localStorage.getItem(seenKey()) || "null"); return value && typeof value === "object" ? value : null; } catch { return null; } }
+  function writeSeen(value) { try { localStorage.setItem(seenKey(), JSON.stringify(value)); } catch { /* Tracking is optional. */ } }
+  let notifiedUpdates = "";
+  /** Recomputes favorite updates after the catalog or the favorites change. */
+  function checkFavoriteUpdates() {
+    if (!state.user || !state.catalog || !state.favorites.size) { state.updates = []; return; }
+    const saved = readSeen();
+    const result = window.CATALOG_TOOLS.favoriteUpdates(state.catalog.scripts, state.favorites, saved || {});
+    // First run on this device: everything counts as seen, nothing is "updated".
+    state.updates = saved ? result.updated : [];
+    writeSeen(saved ? result.seen : window.CATALOG_TOOLS.markSeen({}, state.catalog.scripts.filter(item => state.favorites.has(item.uuid))));
+    const signature = state.updates.map(item => item.uuid + item.updated_at).join();
+    if (!state.updates.length || signature === notifiedUpdates) return;
+    notifiedUpdates = signature;
+    toast(`${tr("Обновились скрипты из избранного")}: ${state.updates.length}`);
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      try { new Notification(tr("Обновления избранного"), { body: state.updates.slice(0, 3).map(item => item.name).join(", "), tag: "favorite-updates" }); } catch { /* Some webviews expose the API without support. */ }
+    }
+  }
+  function markUpdatesSeen(scripts = state.updates) {
+    if (!state.user || !scripts.length) return;
+    writeSeen(window.CATALOG_TOOLS.markSeen(readSeen() || {}, scripts));
+    const ids = new Set(scripts.map(item => item.uuid));
+    state.updates = state.updates.filter(item => !ids.has(item.uuid));
   }
   function authors() {
     const list = [...(state.catalog?.authors || [])].sort((a, b) => randomRank(a.uuid) - randomRank(b.uuid));
@@ -169,10 +219,13 @@
   function authorPage() {
     const author = state.author;
     if (!author) { main.innerHTML = `<div class="loading">${e(tr("Открываю автора…"))}</div>`; return; }
-    const scripts = blocks.authors.has(author.uuid) ? [] : (state.authorScripts || state.catalog?.scripts.filter(item => item.author_uuid === author.uuid) || []).filter(item => !blocks.scripts.has(item.uuid)).sort(newestScript);
+    const all = blocks.authors.has(author.uuid) ? [] : (state.authorScripts || state.catalog?.scripts.filter(item => item.author_uuid === author.uuid) || []).filter(item => !blocks.scripts.has(item.uuid));
+    const order = { new: newestScript, updated: (a, b) => window.CATALOG_TOOLS.changedAt(b) - window.CATALOG_TOOLS.changedAt(a), az: (a, b) => (a.name || "").localeCompare(b.name || "", navigator.language) }[state.authorSort] || newestScript;
+    const scripts = window.CATALOG_TOOLS.searchScripts(all, state.authorQuery).sort(order);
+    const authorTools = all.length > 1 ? `<div class="toolbar author-tools"><label class="field"><span>${e(tr("Поиск по скриптам автора"))}</span><input id="author-search" class="input" type="search" autocomplete="off" placeholder="${e(tr("Название или описание"))}" value="${e(state.authorQuery)}"></label><label class="field"><span>${e(tr("СОРТИРОВКА"))}</span><select id="author-sort" class="select">${[["new", "Сначала новые"], ["updated", "Обновлённые"], ["az", "Название А–Я"]].map(([value, text]) => `<option value="${value}" ${state.authorSort === value ? "selected" : ""}>${e(tr(text))}</option>`).join("")}</select></label></div>` : "";
     main.innerHTML = `<button class="back" data-action="back">← ${e(tr("Авторы"))}</button>` +
       `<div class="panel"><p class="eyebrow">${e(tr("Профиль автора"))}</p><h1 class="detail-title">${e(author.name)}</h1><p class="author-handle">@${e(author.username)}</p><div class="actions">${button("Поделиться автором", "share-author")}${button(blocks.authors.has(author.uuid) ? "Разблокировать автора" : "Заблокировать автора", "block-author", blocks.authors.has(author.uuid) ? "is-active" : "")}</div><p class="detail-id">UUID ${e(author.uuid)}</p></div>` +
-      `<div class="page-head" style="margin-top:28px"><h2>${e(tr("Скрипты"))}</h2><span class="count">${scripts.length}</span></div>${blocks.authors.has(author.uuid) ? `<div class="empty">${e(tr("Автор заблокирован."))}</div>` : `<div class="grid">${scripts.slice(authorPageIndex*60,(authorPageIndex+1)*60).map(card).join("")}</div><div class="actions"><button type="button" class="button" data-author-page="-1" ${authorPageIndex===0?"disabled":""}>${e(tr("Назад"))}</button><span>${authorPageIndex*60+1}–${Math.min(scripts.length,(authorPageIndex+1)*60)} / ${scripts.length}</span><button type="button" class="button" data-author-page="1" ${(authorPageIndex+1)*60>=scripts.length?"disabled":""}>${e(tr("Показать ещё"))}</button></div>`}`;
+      `<div class="page-head" style="margin-top:28px"><h2>${e(tr("Скрипты"))}</h2><span class="count">${scripts.length}${scripts.length !== all.length ? " / " + all.length : ""}</span></div>${authorTools}${blocks.authors.has(author.uuid) ? `<div class="empty">${e(tr("Автор заблокирован."))}</div>` : `<div class="grid">${scripts.slice(authorPageIndex*60,(authorPageIndex+1)*60).map(card).join("")}</div><div class="actions"><button type="button" class="button" data-author-page="-1" ${authorPageIndex===0?"disabled":""}>${e(tr("Назад"))}</button><span>${authorPageIndex*60+1}–${Math.min(scripts.length,(authorPageIndex+1)*60)} / ${scripts.length}</span><button type="button" class="button" data-author-page="1" ${(authorPageIndex+1)*60>=scripts.length?"disabled":""}>${e(tr("Показать ещё"))}</button></div>`}`;
   }
   const availabilityCache=new Map();
   async function loadAvailability(id){
@@ -197,6 +250,7 @@
     document.body.classList.remove("battle-mode");
     const script = state.detail;
     if(script)rememberScript(script);
+    if(script&&state.updates.some(item=>item.uuid===script.uuid))markUpdatesSeen([script]);
     if (!script) { main.innerHTML = `<div class="loading">${e(tr("Открываю скрипт…"))}</div>`; return; }
     const authorHandle = script.author_username || state.catalog?.authors.find(author => author.uuid === script.author_uuid)?.username;
     const mine = state.user && (script.author_uuid === state.user.uuid || state.own.some(item => item.uuid === script.uuid));
@@ -212,10 +266,12 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     return Date.parse(script.updated_at) > Date.parse(script.published_at);
   }
   function sourceForUse(source) { if (typeof source !== "string") return source; return localStorage.getItem("strip-service-wrapper") === "true" ? SCRIPT_SOURCE.original(source) : source; }
-  const WEB_RELEASE='1.7.19',WEB_RELEASE_ID='2026-10-27-maps-glass-1';
+  // One version for the site, the apps and the CLI: shared/VERSION, injected at build time.
+  const APP_VERSION=window.APP_VERSION||'dev';
+  const WEB_RELEASE=APP_VERSION,WEB_RELEASE_ID=APP_VERSION+'-1';
   const releaseChanges={
-    added:['Библиотека карт','Импорт карт','Привязка карты к скрипту'],
-    changed:['Плавающая стеклянная навигация','Стеклянные карточки и окна']
+    added:['Фильтры по автору, дате изменения и картам','Поиск по скриптам в профиле автора','Уведомления об обновлении избранного'],
+    changed:['Каталог открывается без сервера: его собирает GitHub','Список авторов обновляется автоматически']
   };
   function selectedPreference(kind){return localStorage.getItem(kind)||'system';}
   function preferenceLabel(kind,value){return kind==='language'?(value==='system'?tr('Как на устройстве'):languageNames[languages.indexOf(value)]||value):tr(({system:'Как на устройстве',light:'Светлая',dark:'Тёмная'})[value]||'Как на устройстве');}
@@ -245,7 +301,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     if(usageDecided())return;
     if(document.querySelector("dialog[open]")){setTimeout(showUsageConsent,1200);return;}
     const dialog=document.createElement("dialog");dialog.className="release-dialog";
-    dialog.innerHTML=`<header><span class="release-logo">${icon("history")}</span><div><p class="eyebrow">${e(tr("Статистика использования"))}</p><h2>${e(tr("Помогите улучшать проект"))}</h2></div></header><p class="sub">${e(tr("Отправляются только случайный идентификатор, платформа, версия и даты активности. Код скриптов, пароли и почта не передаются. Отключить можно в настройках."))}</p><div class="actions"><button type="button" class="button primary usage-allow">${e(tr("Разрешить"))}</button><button type="button" class="button usage-deny">${e(tr("Не отправлять"))}</button></div>`;
+    dialog.innerHTML=`<header><span class="release-logo">${icon("history")}</span><div><p class="eyebrow">${e(tr("Статистика использования"))}</p><h2>${e(tr("Помогите улучшать проект"))}</h2></div></header><p class="sub">${e(tr("Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются. Отключить можно в настройках."))}</p><div class="actions"><button type="button" class="button primary usage-allow">${e(tr("Разрешить"))}</button><button type="button" class="button usage-deny">${e(tr("Не отправлять"))}</button></div>`;
     const decide=value=>{try{localStorage.setItem("usage-decided","true");localStorage.setItem("usage-enabled",String(value));}catch{}dialog.close();if(value)sendTelemetry();};
     dialog.querySelector(".usage-allow").addEventListener("click",()=>decide(true));
     dialog.querySelector(".usage-deny").addEventListener("click",()=>decide(false));
@@ -288,7 +344,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     catch(error){toast(error.message);}
   }
   function account() {
-    const languageSetting = `<div class="panel settings-panel">${preferenceButton("language")}${preferenceButton("theme")}${accentSettings()}<label class="remember"><input id="strip-service-wrapper" type="checkbox" ${localStorage.getItem("strip-service-wrapper") === "true" ? "checked" : ""}> ${e(tr("Убирать защитную обёртку"))}</label><p class="sub">${e(tr("Восстанавливать исходный tick() при просмотре и сохранении кода."))}</p><div class="actions">${button("Импорт конфигурации боя","import-battle")}${button("Недавние скрипты","recent")}${button("Что нового","site-changes")}${state.user?button("Синхронизировать","sync-now"):""}</div><label class="remember"><input id="usage-enabled" type="checkbox" ${localStorage.getItem("usage-enabled")==="true"?"checked":""}>${e(tr("Отправлять статистику использования"))}</label><p class="sub">${e(tr("Отправляются только случайный идентификатор, платформа, версия и даты активности. Код скриптов, пароли и почта не передаются."))}</p><p id="sync-status" class="sub">${e(tr(preferenceSync.status))}</p></div>`;
+    const languageSetting = `<div class="panel settings-panel">${preferenceButton("language")}${preferenceButton("theme")}${accentSettings()}<label class="remember"><input id="strip-service-wrapper" type="checkbox" ${localStorage.getItem("strip-service-wrapper") === "true" ? "checked" : ""}> ${e(tr("Убирать защитную обёртку"))}</label><p class="sub">${e(tr("Восстанавливать исходный tick() при просмотре и сохранении кода."))}</p><div class="actions">${button("Импорт конфигурации боя","import-battle")}${button("Недавние скрипты","recent")}${button("Что нового","site-changes")}${state.user?button("Синхронизировать","sync-now"):""}</div><label class="remember"><input id="usage-enabled" type="checkbox" ${localStorage.getItem("usage-enabled")==="true"?"checked":""}>${e(tr("Отправлять статистику использования"))}</label><p class="sub">${e(tr("Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются."))}</p><p id="sync-status" class="sub">${e(tr(preferenceSync.status))}</p></div>`;
     const blockedAuthors = [...blocks.authors].map(id => { const author = state.catalog?.authors.find(item => item.uuid === id); return `<div class="block-row"><span>${author ? link("/authors/" + encodeURIComponent(author.username), "@" + author.username) : e(id)}</span><button class="button small" type="button" data-action="unblock-author" data-id="${e(id)}">${e(tr("Разблокировать"))}</button></div>`; });
     const blockedScripts = [...blocks.scripts].map(id => { const script = state.catalog?.scripts.find(item => item.uuid === id) || state.own.find(item => item.uuid === id); return `<div class="block-row"><span>${link("/scripts/" + id, script?.name || id)}</span><button class="button small" type="button" data-action="unblock-script" data-id="${e(id)}">${e(tr("Разблокировать"))}</button></div>`; });
     const blacklist = `<div class="panel"><h2>${e(tr("Чёрный список"))}</h2><p class="sub">${e(tr(state.user?"Синхронизируется с вашим аккаунтом.":"Сохраняется только на этом устройстве."))}</p>${blockedAuthors.length || blockedScripts.length ? `${blockedAuthors.length ? `<h3>${e(tr("Авторы"))}</h3>${blockedAuthors.join("")}` : ""}${blockedScripts.length ? `<h3>${e(tr("Скрипты"))}</h3>${blockedScripts.join("")}` : ""}` : `<p class="sub">${e(tr("Чёрный список пуст"))}</p>`}</div>`;
@@ -314,7 +370,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
   function favorites() {
     if (!state.user) { main.innerHTML = heading(tr("Избранное")) + `<div class="notice">${e(tr("Войдите, чтобы увидеть избранное."))} ${link("/account", tr("Войти"))}</div>`; return; }
     const items = state.catalog?.scripts.filter(item => state.favorites.has(item.uuid)) || [];
-    main.innerHTML = heading(tr("Избранное"), "", String(items.length)) + (items.length ? `<div class="grid">${items.slice(0, state.visible).map(card).join("")}</div>${items.length > state.visible ? `<div style="text-align:center;margin:24px 0">${button("Показать ещё", "more")}</div>` : ""}` : `<div class="empty">${e(tr("В избранном пока пусто"))}</div>`);
+    main.innerHTML = heading(tr("Избранное"), "", String(items.length)) + updatesBanner() + (items.length ? `<div class="grid">${items.slice(0, state.visible).map(card).join("")}</div>${items.length > state.visible ? `<div style="text-align:center;margin:24px 0">${button("Показать ещё", "more")}</div>` : ""}` : `<div class="empty">${e(tr("В избранном пока пусто"))}</div>`);
   }
   function mine() {
     if (!state.user) { main.innerHTML = heading(tr("Мои скрипты")) + `<div class="notice">${e(tr("Войдите, чтобы увидеть свои скрипты."))} ${link("/account", tr("Войти"))}</div>`; return; }
@@ -455,7 +511,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     if (path.startsWith("/authors/")) {
       const handle = path.slice(9).replace(/^@/, "");
       state.author = state.catalog?.authors.find(author => author.username.toLowerCase() === handle.toLowerCase()) || null;
-      state.authorScripts = null;authorPageIndex=0;
+      state.authorScripts = null;authorPageIndex=0;state.authorQuery="";
       authorPage();
       try {
         if (!state.author) state.author = await js("/api/users/@" + encodeURIComponent(handle));
@@ -484,14 +540,34 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     }
     library();
   }
+  async function staticCatalog() {
+    if (navigator.onLine === false) throw Error(tr("Нет подключения к сети."));
+    const response = await fetch(STATIC_CATALOG + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw Error(tr("Не удалось выполнить"));
+    const data = await response.json();
+    if (!Array.isArray(data.authors) || !Array.isArray(data.scripts) || !data.authors.length) throw Error(tr("Не удалось выполнить"));
+    if (!(Date.now() - Date.parse(data.refreshed_at) < STATIC_MAX_AGE)) throw Error(tr("Не удалось выполнить"));
+    return data;
+  }
+  let staticParameters = null;
+  /** Battle parameters from the published snapshot, used when the API cannot be reached. */
+  async function snapshotParameters(id) {
+    if (!staticParameters) staticParameters = fetch(STATIC_PARAMETERS, { credentials: "omit", signal: AbortSignal.timeout(20000) }).then(response => { if (!response.ok) throw Error("parameters"); return response.json(); }).catch(error => { staticParameters = null; throw error; });
+    const data = await staticParameters;
+    const list = data?.parameters?.[id];
+    if (!Array.isArray(list)) throw Error(tr("Не удалось выполнить"));
+    return { parameters: list };
+  }
   async function loadCatalog(refresh = false) {
     state.catalogError="";if(!state.catalog&&(routePath()==="/"||routePath()==="/authors"))renderRoute();
     try {
-      const data = await js("/data/catalog" + (refresh ? "?refresh=" + Date.now() : ""));
+      // A manual refresh asks the proxy for live data; otherwise the static snapshot is enough.
+      const data = refresh ? await js("/data/catalog?refresh=" + Date.now()).catch(() => staticCatalog()) : await staticCatalog().catch(() => js("/data/catalog"));
       if(!Array.isArray(data.authors)||!Array.isArray(data.scripts))throw Error(tr("Не удалось выполнить"));
       for (const script of data.scripts) if (state.codes.has(script.uuid) && state.codeVersions.get(script.uuid) !== (script.updated_at || script.created_at || "")) { state.codes.delete(script.uuid); state.codeVersions.delete(script.uuid); }
       state.catalog = data;
       catalogStore.set(data);
+      checkFavoriteUpdates();
       const node = document.getElementById("catalog-age");
       node.textContent = `${data.authors.length} ${tr("авторов")} · ${data.scripts.length} ${tr("скриптов")}`;
       if(!document.getElementById("battle-form")&&!document.getElementById("script-editor"))renderRoute();
@@ -503,8 +579,8 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
   function usageDecided(){try{return localStorage.getItem("usage-decided")==="true";}catch{return false;}}
   async function sendTelemetry(){
     if(telemetryBusy||!usageDecided()||localStorage.getItem("usage-enabled")==="false")return;
-    try{const stamp=(state.user?.uuid||"guest")+":1.7.3",sent=JSON.parse(localStorage.getItem("usage-last")||"null");if(sent?.stamp===stamp&&Date.now()-sent.time<900000)return;telemetryBusy=true;
-      await js("/api/library/telemetry",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({client_id:telemetryClient(),platform:"web",version:"1.7.3"})});localStorage.setItem("usage-last",JSON.stringify({stamp,time:Date.now()}));
+    try{const stamp=(state.user?.uuid||"guest")+":"+APP_VERSION,sent=JSON.parse(localStorage.getItem("usage-last")||"null");if(sent?.stamp===stamp&&Date.now()-sent.time<900000)return;telemetryBusy=true;
+      await js("/api/library/telemetry",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({client_id:telemetryClient(),platform:"web",version:APP_VERSION})});localStorage.setItem("usage-last",JSON.stringify({stamp,time:Date.now()}));
     }catch{}finally{telemetryBusy=false;}
   }
   function accountSettings(){
@@ -536,7 +612,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
   }
   async function loadFavorites() {
     if (!state.user) return;
-    try { const data = await js("/api/users/" + state.user.uuid + "/favorites"); state.favorites = new Set((data.scripts || []).map(item => item.uuid));document.querySelectorAll(".card-quick[data-script-id]").forEach(row=>{const control=row.querySelector('[data-action="quick-favorite"]');if(control){const selected=state.favorites.has(row.dataset.scriptId);control.classList.toggle("is-active",selected);control.setAttribute("aria-pressed",String(selected));}}); } catch { state.favorites.clear(); }
+    try { const data = await js("/api/users/" + state.user.uuid + "/favorites"); state.favorites = new Set((data.scripts || []).map(item => item.uuid));checkFavoriteUpdates();document.querySelectorAll(".card-quick[data-script-id]").forEach(row=>{const control=row.querySelector('[data-action="quick-favorite"]');if(control){const selected=state.favorites.has(row.dataset.scriptId);control.classList.toggle("is-active",selected);control.setAttribute("aria-pressed",String(selected));}}); } catch { state.favorites.clear(); }
   }
   async function downloadScript(script){
     const content = await scriptContent(script.uuid);
@@ -758,20 +834,10 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     state.indexing = false; if (routePath() === "/") library();
     toast(`${tr("Код: ")}${state.codes.size} / ${list.length}${failed ? " · " + failed + " " + tr("недоступно") : ""}`);
   }
-  const base62 = bytes => {
-    const abc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    let zeros = 0; while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
-    let number = BigInt("0x" + [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join(""));
-    let result = ""; while (number > 0n) { result = abc[Number(number % 62n)] + result; number /= 62n; }
-    return "0".repeat(zeros) + result;
-  };
   function roomLink(id, token, values, banned = [], map = null) {
-    const config = window.BATTLE_CONFIG;
-    const bp = values.map((value, i) => value - (i <= 5 || i === 9 || i === 11 || i === 15 ? config.defaults[i] : 0));
-    const payload = { realm: "experiment:scripts", script: `https://scripting.nulls.gg/api/scripts/${id}/content?token=${encodeURIComponent(token)}`, bp, bc: banned };
-    if(map)payload.map=map;
-    return `nullsbrawl://createAndJoinRoom?roomname=params:v2:${base62(new TextEncoder().encode(JSON.stringify(payload)))}&friendly=1&side=0`;
+    return window.BATTLE_RULES.link(window.BATTLE_CONFIG, id, token, values, banned, map);
   }
+
   let battleBans = new Set();
   const brawlerKey = id => "battle-brawlers:" + id;
   function savedBrawlerBans(id) { try { return new Set(JSON.parse(localStorage.getItem(brawlerKey(id)) || "[]")); } catch { return new Set(); } }
@@ -860,7 +926,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     if (!state.detail) return;
     main.innerHTML = `<div class="loading">${e(tr("Загружаю параметры…"))}</div>`;
     try {
-      const data = await js("/api/scripts/" + state.detail.uuid + "/parameters");
+      const data = await js("/api/scripts/" + state.detail.uuid + "/parameters").catch(error => error.status >= 400 && error.status < 500 ? Promise.reject(error) : snapshotParameters(state.detail.uuid).catch(() => Promise.reject(error)));
       state.params = data.parameters || [];
       const known = new Map(state.params.map(param => [param.id, param]));
       const config = window.BATTLE_CONFIG;
@@ -931,6 +997,9 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
       if (action === "detail") { detail(); return; }
       if (action === "shuffle") { state.seed = Math.random(); state.visible = 60; library(); return; }
       if (action === "more") { state.visible += 60; library(); return; }
+      if (action === "reset-filters") { state.authorFilter = ""; state.period = ""; state.withMap = false; state.onlyFavorites = false; state.visible = 60; library(); return; }
+      if (action === "mark-updates-seen") { markUpdatesSeen(); renderRoute(); return; }
+      if (action === "enable-notifications") { try { await Notification.requestPermission(); } catch { /* not supported */ } renderRoute(); return; }
       if (action === "refresh") { await loadCatalog(true); return; }
       if (action === "index") { await indexCodes(); return; }
       if (action === "battle") { await battle(); return; }
@@ -1018,7 +1087,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     if (event.target.id === "battle-form") { event.preventDefault(); await launch(event.target); }
     if (event.target.id === "script-editor") { event.preventDefault(); await saveEditor(event.target); }
   });
-  document.addEventListener("input", event => { if(event.target.id==="accent-color"){setAccent(event.target.value);return;}if(event.target.id==="accent-hex"){const error=document.getElementById("accent-error");if(normalizeAccent(event.target.value)){setAccent(event.target.value);}else if(error)error.textContent=tr("Введите HEX в формате #RRGGBB.");return;}if(event.target.dataset?.accentRgb!==undefined){updateAccentFromRgb();return;} if (event.target.id === "brawler-search") { const query=event.target.value.toLocaleLowerCase(); document.querySelectorAll("[data-brawler-name]").forEach(row=>row.hidden=!row.dataset.brawlerName.toLocaleLowerCase().includes(query));document.getElementById("brawler-no-results").hidden=!!document.querySelector("[data-brawler-name]:not([hidden])"); } if(event.target.id==="recent-search"){recentQuery=event.target.value;recentVisible=25;recentScripts();document.getElementById("recent-search")?.focus();return;} if (event.target.id === "search") { state.query = event.target.value;const reference=document.getElementById("query-reference");if(reference)reference.innerHTML=scriptReference(state.query)||/nullsbrawl:\/\//i.test(state.query)?button("Открыть скрипт или конфигурацию","open-query"):""; state.visible = 60; library(true); } if (event.target.name === "content" && event.target.form?.id === "script-editor") { event.target.codeSearch?.refresh(); } });
+  document.addEventListener("input", event => { if(event.target.id==="accent-color"){setAccent(event.target.value);return;}if(event.target.id==="accent-hex"){const error=document.getElementById("accent-error");if(normalizeAccent(event.target.value)){setAccent(event.target.value);}else if(error)error.textContent=tr("Введите HEX в формате #RRGGBB.");return;}if(event.target.dataset?.accentRgb!==undefined){updateAccentFromRgb();return;} if (event.target.id === "brawler-search") { const query=event.target.value.toLocaleLowerCase(); document.querySelectorAll("[data-brawler-name]").forEach(row=>row.hidden=!row.dataset.brawlerName.toLocaleLowerCase().includes(query));document.getElementById("brawler-no-results").hidden=!!document.querySelector("[data-brawler-name]:not([hidden])"); } if(event.target.id==="recent-search"){recentQuery=event.target.value;recentVisible=25;recentScripts();document.getElementById("recent-search")?.focus();return;} if (event.target.id === "author-search") { state.authorQuery = event.target.value; authorPageIndex = 0; const caret = event.target.selectionStart; authorPage(); const field = document.getElementById("author-search"); if (field) { field.focus(); try { field.setSelectionRange(caret, caret); } catch { /* search inputs may not support it */ } } return; } if (event.target.id === "search") { state.query = event.target.value;const reference=document.getElementById("query-reference");if(reference)reference.innerHTML=scriptReference(state.query)||/nullsbrawl:\/\//i.test(state.query)?button("Открыть скрипт или конфигурацию","open-query"):""; state.visible = 60; library(true); } if (event.target.name === "content" && event.target.form?.id === "script-editor") { event.target.codeSearch?.refresh(); } });
   document.addEventListener("change", event => {
     if(event.target.id==="usage-enabled"){localStorage.setItem("usage-enabled",String(event.target.checked));localStorage.setItem("usage-decided","true");if(event.target.checked)sendTelemetry();return;}
     if(event.target.id==="theme"){localStorage.setItem("theme",event.target.value);applyTheme();queuePreference("theme",event.target.value);return;}
@@ -1026,6 +1095,11 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     if (event.target.dataset?.brawlerId !== undefined) { const id=Number(event.target.dataset.brawlerId); if (event.target.checked) battleBans.add(id); else battleBans.delete(id); updateBrawlerCount(); }
     if(event.target.id==="recent-author"){recentAuthor=event.target.value;recentVisible=25;recentScripts();return;}
     if (event.target.id === "scope") { state.scope = event.target.value; state.visible = 60; library(); }
+    if (event.target.id === "author-filter") { state.authorFilter = event.target.value; state.visible = 60; library(); return; }
+    if (event.target.id === "period") { state.period = event.target.value; state.visible = 60; library(); return; }
+    if (event.target.id === "with-map") { state.withMap = event.target.checked; state.visible = 60; library(); return; }
+    if (event.target.id === "only-favorites") { state.onlyFavorites = event.target.checked; state.visible = 60; library(); return; }
+    if (event.target.id === "author-sort") { state.authorSort = event.target.value; authorPageIndex = 0; authorPage(); return; }
     if (event.target.id === "sort") { state.sort = event.target.value; state.visible = 60; library(); }
     if (event.target.id === "strip-service-wrapper") { localStorage.setItem("strip-service-wrapper", String(event.target.checked)); queuePreference("stripWrapper",event.target.checked); }
     if (event.target.id === "language") { localStorage.setItem("language", event.target.value); queuePreference("language",event.target.value); renderRoute(); }

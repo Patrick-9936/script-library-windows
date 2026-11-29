@@ -1,9 +1,15 @@
 [package]
 name = "script-library"
-version = "1.0.0"
+version = "1.8.0"
 description = "Script Library — каталог скриптов Null's Brawl для Windows"
 edition = "2021"
 rust-version = "1.90"
+
+[features]
+default = ["notifications"]
+# WinRT, and with it toast notifications, starts at Windows 8; the legacy build
+# turns the plugin off so the executable still loads on Windows 7.
+notifications = ["dep:tauri-plugin-notification"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -12,7 +18,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
-tauri-plugin-notification = "2"
+tauri-plugin-notification = { version = "2", optional = true }
 tauri-plugin-deep-link = "2"
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
