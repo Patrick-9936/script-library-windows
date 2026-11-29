@@ -19,7 +19,11 @@ use tauri::menu::{Menu, MenuBuilder, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Manager, WebviewWindow};
 
-const PROXY: &str = "https://sl.3-107-57-112.sslip.io";
+/// Login and private calls: the Supabase Edge Function that replaced the VPS.
+const PROXY: &str = "https://esmqzozbwufdixcxgtts.supabase.co/functions/v1/library-proxy";
+/// Public catalog published by the "Catalog" GitHub workflow; tried before the proxy.
+const STATIC_CATALOG: &str =
+    "https://raw.githubusercontent.com/Patrick-9936/nb-scripts-authors/catalog/catalog.json";
 const RELEASES: &str = "https://api.github.com/repos/Patrick-9936/nb-scripts-authors/releases";
 
 /// Closing the main window hides it while the tray remains available.
@@ -45,6 +49,25 @@ fn client(timeout: u64) -> Result<reqwest::Client, String> {
         .map_err(|error| format!("Не удалось создать HTTP-клиент: {error}"))
 }
 
+/// The published catalog, or None when it is missing, malformed or empty.
+async fn static_catalog() -> Option<ApiResponse> {
+    let response = client(15).ok()?.get(STATIC_CATALOG).send().await.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let json: serde_json::Value = response.json().await.ok()?;
+    let authors = json.get("authors")?.as_array()?.len();
+    json.get("scripts")?.as_array()?;
+    if authors == 0 {
+        return None;
+    }
+    Some(ApiResponse {
+        status: 200,
+        headers: HashMap::new(),
+        json,
+    })
+}
+
 /// Performs one API call for the page and returns the parts the page uses.
 #[tauri::command]
 async fn sl_api(
@@ -59,6 +82,13 @@ async fn sl_api(
 
     let method = reqwest::Method::from_bytes(method.to_uppercase().as_bytes())
         .map_err(|_| "Недопустимый HTTP-метод".to_string())?;
+
+    // The plain catalog read does not need the proxy at all.
+    if method == reqwest::Method::GET && path == "/data/catalog" {
+        if let Some(answer) = static_catalog().await {
+            return Ok(answer);
+        }
+    }
 
     let mut request = client(30)?.request(method, format!("{PROXY}{path}"));
     for (key, value) in headers {
@@ -482,10 +512,22 @@ fn newer(candidate: &str, current: &str) -> bool {
     false
 }
 
-/// Looks for `desktop-v*` releases and reports whether a newer one exists.
+/// Looks for `v*` (shared) and `desktop-v*` (older) releases and reports whether a newer one exists.
 #[tauri::command]
 async fn sl_check_update() -> Result<serde_json::Value, String> {
     let current = env!("CARGO_PKG_VERSION");
+    // The legacy executable is the only one old Windows can start, so it must
+    // never send users to the regular installer: that build would replace it
+    // with a binary that fails to launch there. Updates for it are manual.
+    if option_env!("SCRIPT_LIBRARY_LEGACY").is_some() {
+        return Ok(serde_json::json!({
+            "current": current,
+            "latest": current,
+            "available": false,
+            "legacy": true,
+            "url": null,
+        }));
+    }
     let response = client(15)?
         .get(RELEASES)
         .header("user-agent", "script-library-desktop")
@@ -502,12 +544,18 @@ async fn sl_check_update() -> Result<serde_json::Value, String> {
         .await
         .map_err(|error| format!("Непонятный ответ GitHub: {error}"))?;
 
+    // GitHub returns releases in an order that is not reliably newest-first, so
+    // every `desktop-v*` release that carries an installer is compared and the
+    // highest version wins. Taking the first match would leave a client stuck on
+    // an old release as soon as the listing order shifted.
+    let mut latest: Option<(String, String)> = None;
     for release in releases {
         let tag = release.get("tag_name").and_then(|value| value.as_str()).unwrap_or_default();
-        let Some(version) = tag.strip_prefix("desktop-v") else {
+        // Releases are shared by every client now (`v1.8.0`); `desktop-v*` are the older Windows-only ones.
+        let Some(version) = tag.strip_prefix("desktop-v").or_else(|| tag.strip_prefix('v')) else {
             continue;
         };
-        let installer = release
+        let Some(installer) = release
             .get("assets")
             .and_then(|assets| assets.as_array())
             .and_then(|assets| {
@@ -520,13 +568,26 @@ async fn sl_check_update() -> Result<serde_json::Value, String> {
                 })
             })
             .and_then(|asset| asset.get("browser_download_url"))
-            .and_then(|url| url.as_str());
+            .and_then(|url| url.as_str())
+        else {
+            continue;
+        };
 
+        let better = latest
+            .as_ref()
+            .map(|(known, _)| newer(version, known))
+            .unwrap_or(true);
+        if better {
+            latest = Some((version.to_string(), installer.to_string()));
+        }
+    }
+
+    if let Some((version, installer)) = latest {
         return Ok(serde_json::json!({
-            "current": current,
+            "available": newer(&version, current),
             "latest": version,
-            "available": newer(version, current),
             "url": installer,
+            "current": current,
         }));
     }
 
@@ -648,7 +709,7 @@ fn api_self_test() -> i32 {
         }
     };
 
-    match client.get(format!("{PROXY}/data/catalog")).send() {
+    match client.get(STATIC_CATALOG).send() {
         Ok(response) => {
             let status = response.status().as_u16();
             let body = response.text().unwrap_or_default();
@@ -731,9 +792,14 @@ fn main() {
         }));
     }
 
+    // System notifications go through WinRT, which Windows 7 does not have.
+    // The legacy build leaves the plugin out and the interface hides the
+    // setting, so the executable still loads on that system.
+    #[cfg(feature = "notifications")]
+    let builder = builder.plugin(tauri_plugin_notification::init());
+
     builder
         .plugin(tauri_plugin_window_state::Builder::default().build())
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
