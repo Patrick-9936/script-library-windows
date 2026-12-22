@@ -581,12 +581,17 @@
   "Уведомления об обновлении избранного": "Powiadomienia o aktualizacjach ulubionych",
   "Каталог открывается без сервера: его собирает GitHub": "Katalog działa bez serwera: buduje go GitHub",
   "Список авторов обновляется автоматически": "Lista autorów aktualizuje się automatycznie",
-  "Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются.": "Wysyłane są tylko losowy identyfikator, platforma, wersja i daty aktywności, a po zalogowaniu skrót konta do liczenia unikalnych logowań. Kod skryptów, hasła i e-mail nie są wysyłane.",
-  "Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются. Отключить можно в настройках.": "Wysyłane są tylko losowy identyfikator, platforma, wersja i daty aktywności, a po zalogowaniu skrót konta do liczenia unikalnych logowań. Kod skryptów, hasła i e-mail nie są wysyłane. Można to wyłączyć w ustawieniach.",
   "Нет подключения к сети. Показаны сохранённые данные.": "Brak połączenia z siecią. Wyświetlane są zapisane dane.",
   "Соединение восстановлено": "Połączenie przywrócone",
   "Вход отменён.": "Logowanie anulowane.",
   "Каталог временно недоступен": "Katalog jest chwilowo niedostępny",
   "Уведомлять об обновлениях избранного": "Powiadamiaj o aktualizacjach ulubionych",
-  "Уведомления запрещены в настройках Android": "Powiadomienia są zablokowane w ustawieniach Androida"
+  "Уведомления запрещены в настройках Android": "Powiadomienia są zablokowane w ustawieniach Androida",
+  "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются.": "Wysyłane są tylko losowy identyfikator, platforma, wersja, daty aktywności i pseudonimowy skrót konta. Pliki cookie, tokeny i hasło nie są wysyłane. Kod skryptów i e-mail również nie.",
+  "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются. Отключить можно в настройках.": "Wysyłane są tylko losowy identyfikator, platforma, wersja, daty aktywności i pseudonimowy skrót konta. Pliki cookie, tokeny i hasło nie są wysyłane. Kod skryptów i e-mail również nie. Można to wyłączyć w ustawieniach.",
+  "Очистить": "Wyczyść",
+  "Liquid Glass интерфейс на WebGL2": "Interfejs Liquid Glass na WebGL2",
+  "Стеклянные кнопки, поля и списки": "Szklane przyciski, pola i listy",
+  "Телеметрия больше не отправляет токены": "Telemetria nie wysyła już tokenów",
+  "Исправления стабильности и производительности": "Poprawki stabilności i wydajności"
 }

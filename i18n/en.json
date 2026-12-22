@@ -581,12 +581,17 @@
   "Уведомления об обновлении избранного": "Notifications when favorites update",
   "Каталог открывается без сервера: его собирает GitHub": "The catalog opens without a server: GitHub builds it",
   "Список авторов обновляется автоматически": "The author list updates automatically",
-  "Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются.": "Only a random identifier, the platform, the version and activity dates are sent, plus an account hash after sign-in to count unique sign-ins. Script code, passwords and email are never sent.",
-  "Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются. Отключить можно в настройках.": "Only a random identifier, the platform, the version and activity dates are sent, plus an account hash after sign-in to count unique sign-ins. Script code, passwords and email are never sent. You can turn this off in settings.",
   "Нет подключения к сети. Показаны сохранённые данные.": "No network connection. Showing saved data.",
   "Соединение восстановлено": "Connection restored",
   "Вход отменён.": "Sign-in cancelled.",
   "Каталог временно недоступен": "The catalog is temporarily unavailable",
   "Уведомлять об обновлениях избранного": "Notify me when favorites update",
-  "Уведомления запрещены в настройках Android": "Notifications are blocked in Android settings"
+  "Уведомления запрещены в настройках Android": "Notifications are blocked in Android settings",
+  "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются.": "Only a random identifier, the platform, the version, activity dates and a pseudonymous account hash are sent. Cookies, tokens and the password are never sent. Script code and email are not sent either.",
+  "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются. Отключить можно в настройках.": "Only a random identifier, the platform, the version, activity dates and a pseudonymous account hash are sent. Cookies, tokens and the password are never sent. Script code and email are not sent either. You can turn this off in settings.",
+  "Очистить": "Clear",
+  "Liquid Glass интерфейс на WebGL2": "Liquid Glass interface on WebGL2",
+  "Стеклянные кнопки, поля и списки": "Glass buttons, fields and selects",
+  "Телеметрия больше не отправляет токены": "Telemetry no longer sends tokens",
+  "Исправления стабильности и производительности": "Stability and performance fixes"
 }

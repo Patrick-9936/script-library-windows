@@ -581,12 +581,17 @@
   "Уведомления об обновлении избранного": "Meldingen bij updates van favorieten",
   "Каталог открывается без сервера: его собирает GitHub": "De catalogus opent zonder server: GitHub bouwt hem",
   "Список авторов обновляется автоматически": "De auteurslijst wordt automatisch bijgewerkt",
-  "Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются.": "Alleen een willekeurige ID, het platform, de versie en de activiteitsdata worden verstuurd, en na het inloggen een hash van het account om unieke aanmeldingen te tellen. Scriptcode, wachtwoorden en e-mail worden nooit verstuurd.",
-  "Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются. Отключить можно в настройках.": "Alleen een willekeurige ID, het platform, de versie en de activiteitsdata worden verstuurd, en na het inloggen een hash van het account om unieke aanmeldingen te tellen. Scriptcode, wachtwoorden en e-mail worden nooit verstuurd. Uitzetten kan in de instellingen.",
   "Нет подключения к сети. Показаны сохранённые данные.": "Geen netwerkverbinding. Opgeslagen gegevens worden getoond.",
   "Соединение восстановлено": "Verbinding hersteld",
   "Вход отменён.": "Inloggen geannuleerd.",
   "Каталог временно недоступен": "De catalogus is tijdelijk niet beschikbaar",
   "Уведомлять об обновлениях избранного": "Melden wanneer favorieten worden bijgewerkt",
-  "Уведомления запрещены в настройках Android": "Meldingen zijn geblokkeerd in de Android-instellingen"
+  "Уведомления запрещены в настройках Android": "Meldingen zijn geblokkeerd in de Android-instellingen",
+  "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются.": "Alleen een willekeurige ID, het platform, de versie, de activiteitsdata en een pseudonieme account-hash worden verstuurd. Cookies, tokens en het wachtwoord worden nooit verstuurd. Scriptcode en e-mail ook niet.",
+  "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются. Отключить можно в настройках.": "Alleen een willekeurige ID, het platform, de versie, de activiteitsdata en een pseudonieme account-hash worden verstuurd. Cookies, tokens en het wachtwoord worden nooit verstuurd. Scriptcode en e-mail ook niet. Uitzetten kan in de instellingen.",
+  "Очистить": "Wissen",
+  "Liquid Glass интерфейс на WebGL2": "Liquid Glass-interface op WebGL2",
+  "Стеклянные кнопки, поля и списки": "Glazen knoppen, velden en lijsten",
+  "Телеметрия больше не отправляет токены": "Telemetrie verstuurt geen tokens meer",
+  "Исправления стабильности и производительности": "Stabiliteits- en prestatieverbeteringen"
 }

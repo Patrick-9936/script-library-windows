@@ -581,12 +581,17 @@
   "Уведомления об обновлении избранного": "Értesítés a kedvencek frissítéséről",
   "Каталог открывается без сервера: его собирает GitHub": "A katalógus szerver nélkül is megnyílik: a GitHub állítja össze",
   "Список авторов обновляется автоматически": "A szerzők listája automatikusan frissül",
-  "Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются.": "Csak egy véletlen azonosító, a platform, a verzió és az aktivitás dátumai kerülnek elküldésre, bejelentkezés után pedig a fiók hash-e az egyedi bejelentkezések számolásához. Szkriptkód, jelszó és e-mail nem kerül elküldésre.",
-  "Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются. Отключить можно в настройках.": "Csak egy véletlen azonosító, a platform, a verzió és az aktivitás dátumai kerülnek elküldésre, bejelentkezés után pedig a fiók hash-e az egyedi bejelentkezések számolásához. Szkriptkód, jelszó és e-mail nem kerül elküldésre. A beállításokban kikapcsolható.",
   "Нет подключения к сети. Показаны сохранённые данные.": "Nincs hálózati kapcsolat. A mentett adatok láthatók.",
   "Соединение восстановлено": "A kapcsolat helyreállt",
   "Вход отменён.": "A bejelentkezés megszakadt.",
   "Каталог временно недоступен": "A katalógus átmenetileg nem érhető el",
   "Уведомлять об обновлениях избранного": "Értesítés a kedvencek frissítéséről",
-  "Уведомления запрещены в настройках Android": "Az értesítések le vannak tiltva az Android beállításaiban"
+  "Уведомления запрещены в настройках Android": "Az értesítések le vannak tiltva az Android beállításaiban",
+  "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются.": "Csak egy véletlen azonosító, a platform, a verzió, az aktivitás dátumai és a fiók álnevesített hash-e kerül elküldésre. Cookie, token és jelszó soha nem kerül elküldésre. Szkriptkód és e-mail sem.",
+  "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются. Отключить можно в настройках.": "Csak egy véletlen azonosító, a platform, a verzió, az aktivitás dátumai és a fiók álnevesített hash-e kerül elküldésre. Cookie, token és jelszó soha nem kerül elküldésre. Szkriptkód és e-mail sem. A beállításokban kikapcsolható.",
+  "Очистить": "Törlés",
+  "Liquid Glass интерфейс на WebGL2": "Liquid Glass felület WebGL2-n",
+  "Стеклянные кнопки, поля и списки": "Üveg gombok, mezők és listák",
+  "Телеметрия больше не отправляет токены": "A telemetria már nem küld tokeneket",
+  "Исправления стабильности и производительности": "Stabilitási és teljesítményjavítások"
 }

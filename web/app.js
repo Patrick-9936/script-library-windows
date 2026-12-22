@@ -78,7 +78,7 @@
   const metadataCache=new Map(),metadataPending=new Map();let metadataGeneration=0;
   const fetchJson = async (path, options = {}) => {
     const headers = new Headers(options.headers || {});
-    if (bundled && localSession) headers.set("x-script-library-session", localSession);
+    if (bundled && localSession && options.noSession !== true) headers.set("x-script-library-session", localSession);
     // Fail at once offline instead of waiting for the timeout on every request.
     if (navigator.onLine === false) { const error = new Error(tr("Нет подключения к сети.")); error.status = 0; error.offline = true; throw error; }
     const response = await fetch(apiOrigin + path, { credentials: bundled ? "omit" : "same-origin", ...options, signal:options.signal||AbortSignal.timeout(25000), headers });
@@ -270,8 +270,8 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
   const APP_VERSION=window.APP_VERSION||'dev';
   const WEB_RELEASE=APP_VERSION,WEB_RELEASE_ID=APP_VERSION+'-1';
   const releaseChanges={
-    added:['Фильтры по автору, дате изменения и картам','Поиск по скриптам в профиле автора','Уведомления об обновлении избранного'],
-    changed:['Каталог открывается без сервера: его собирает GitHub','Список авторов обновляется автоматически']
+    added:['Liquid Glass интерфейс на WebGL2','Стеклянные кнопки, поля и списки'],
+    changed:['Телеметрия больше не отправляет токены','Исправления стабильности и производительности']
   };
   function selectedPreference(kind){return localStorage.getItem(kind)||'system';}
   function preferenceLabel(kind,value){return kind==='language'?(value==='system'?tr('Как на устройстве'):languageNames[languages.indexOf(value)]||value):tr(({system:'Как на устройстве',light:'Светлая',dark:'Тёмная'})[value]||'Как на устройстве');}
@@ -301,7 +301,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     if(usageDecided())return;
     if(document.querySelector("dialog[open]")){setTimeout(showUsageConsent,1200);return;}
     const dialog=document.createElement("dialog");dialog.className="release-dialog";
-    dialog.innerHTML=`<header><span class="release-logo">${icon("history")}</span><div><p class="eyebrow">${e(tr("Статистика использования"))}</p><h2>${e(tr("Помогите улучшать проект"))}</h2></div></header><p class="sub">${e(tr("Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются. Отключить можно в настройках."))}</p><div class="actions"><button type="button" class="button primary usage-allow">${e(tr("Разрешить"))}</button><button type="button" class="button usage-deny">${e(tr("Не отправлять"))}</button></div>`;
+    dialog.innerHTML=`<header><span class="release-logo">${icon("history")}</span><div><p class="eyebrow">${e(tr("Статистика использования"))}</p><h2>${e(tr("Помогите улучшать проект"))}</h2></div></header><p class="sub">${e(tr("Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются. Отключить можно в настройках."))}</p><div class="actions"><button type="button" class="button primary usage-allow">${e(tr("Разрешить"))}</button><button type="button" class="button usage-deny">${e(tr("Не отправлять"))}</button></div>`;
     const decide=value=>{try{localStorage.setItem("usage-decided","true");localStorage.setItem("usage-enabled",String(value));}catch{}dialog.close();if(value)sendTelemetry();};
     dialog.querySelector(".usage-allow").addEventListener("click",()=>decide(true));
     dialog.querySelector(".usage-deny").addEventListener("click",()=>decide(false));
@@ -344,7 +344,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
     catch(error){toast(error.message);}
   }
   function account() {
-    const languageSetting = `<div class="panel settings-panel">${preferenceButton("language")}${preferenceButton("theme")}${accentSettings()}<label class="remember"><input id="strip-service-wrapper" type="checkbox" ${localStorage.getItem("strip-service-wrapper") === "true" ? "checked" : ""}> ${e(tr("Убирать защитную обёртку"))}</label><p class="sub">${e(tr("Восстанавливать исходный tick() при просмотре и сохранении кода."))}</p><div class="actions">${button("Импорт конфигурации боя","import-battle")}${button("Недавние скрипты","recent")}${button("Что нового","site-changes")}${state.user?button("Синхронизировать","sync-now"):""}</div><label class="remember"><input id="usage-enabled" type="checkbox" ${localStorage.getItem("usage-enabled")==="true"?"checked":""}>${e(tr("Отправлять статистику использования"))}</label><p class="sub">${e(tr("Отправляются только случайный идентификатор, платформа, версия и даты активности, а после входа — хеш аккаунта для подсчёта уникальных входов. Код скриптов, пароли и почта не передаются."))}</p><p id="sync-status" class="sub">${e(tr(preferenceSync.status))}</p></div>`;
+    const languageSetting = `<div class="panel settings-panel">${preferenceButton("language")}${preferenceButton("theme")}${accentSettings()}<label class="remember"><input id="strip-service-wrapper" type="checkbox" ${localStorage.getItem("strip-service-wrapper") === "true" ? "checked" : ""}> ${e(tr("Убирать защитную обёртку"))}</label><p class="sub">${e(tr("Восстанавливать исходный tick() при просмотре и сохранении кода."))}</p><div class="actions">${button("Импорт конфигурации боя","import-battle")}${button("Недавние скрипты","recent")}${button("Что нового","site-changes")}${state.user?button("Синхронизировать","sync-now"):""}</div><label class="remember"><input id="usage-enabled" type="checkbox" ${localStorage.getItem("usage-enabled")==="true"?"checked":""}>${e(tr("Отправлять статистику использования"))}</label><p class="sub">${e(tr("Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются."))}</p><p id="sync-status" class="sub">${e(tr(preferenceSync.status))}</p></div>`;
     const blockedAuthors = [...blocks.authors].map(id => { const author = state.catalog?.authors.find(item => item.uuid === id); return `<div class="block-row"><span>${author ? link("/authors/" + encodeURIComponent(author.username), "@" + author.username) : e(id)}</span><button class="button small" type="button" data-action="unblock-author" data-id="${e(id)}">${e(tr("Разблокировать"))}</button></div>`; });
     const blockedScripts = [...blocks.scripts].map(id => { const script = state.catalog?.scripts.find(item => item.uuid === id) || state.own.find(item => item.uuid === id); return `<div class="block-row"><span>${link("/scripts/" + id, script?.name || id)}</span><button class="button small" type="button" data-action="unblock-script" data-id="${e(id)}">${e(tr("Разблокировать"))}</button></div>`; });
     const blacklist = `<div class="panel"><h2>${e(tr("Чёрный список"))}</h2><p class="sub">${e(tr(state.user?"Синхронизируется с вашим аккаунтом.":"Сохраняется только на этом устройстве."))}</p>${blockedAuthors.length || blockedScripts.length ? `${blockedAuthors.length ? `<h3>${e(tr("Авторы"))}</h3>${blockedAuthors.join("")}` : ""}${blockedScripts.length ? `<h3>${e(tr("Скрипты"))}</h3>${blockedScripts.join("")}` : ""}` : `<p class="sub">${e(tr("Чёрный список пуст"))}</p>`}</div>`;
@@ -580,7 +580,11 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
   async function sendTelemetry(){
     if(telemetryBusy||!usageDecided()||localStorage.getItem("usage-enabled")==="false")return;
     try{const stamp=(state.user?.uuid||"guest")+":"+APP_VERSION,sent=JSON.parse(localStorage.getItem("usage-last")||"null");if(sent?.stamp===stamp&&Date.now()-sent.time<900000)return;telemetryBusy=true;
-      await js("/api/library/telemetry",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({client_id:telemetryClient(),platform:"web",version:APP_VERSION})});localStorage.setItem("usage-last",JSON.stringify({stamp,time:Date.now()}));
+      const body={client_id:telemetryClient(),platform:"web",version:APP_VERSION};
+      // The account is identified by a one-way hash computed here; session cookies and
+      // bearer tokens never leave for the statistics backend.
+      if(state.user?.uuid){try{const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("script-library-usage:"+state.user.uuid));body.account_hash=[...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,"0")).join("");}catch{}}
+      await js("/api/library/telemetry",{method:"POST",headers:{"content-type":"application/json"},noSession:true,body:JSON.stringify(body)});localStorage.setItem("usage-last",JSON.stringify({stamp,time:Date.now()}));
     }catch{}finally{telemetryBusy=false;}
   }
   function accountSettings(){
