@@ -1,7 +1,7 @@
 (() => {
   const main = document.getElementById("main");
   let activeCodeDialog = null,bindingPreferences=false,recentVisible=25,authorPageIndex=0;
-  const state = { catalog: null, user: null, restoring: true, own: [], ownLoaded: false, maps: [], mapsLoaded: false, mapsLoading: false, favorites: new Set(), codes: new Map(), codeVersions: new Map(), query: "", scope: "all", sort: "random", seed: Math.random(), visible: 60, detail: null, author: null, authorScripts: null, params: [], indexing: false, editor: null, permissions:null, permissionOwner:"", catalogError:"", authorFilter:"", period:"", withMap:false, onlyFavorites:false, authorQuery:"", authorSort:"new", updates:[] };
+  const state = { catalog: null, user: null, restoring: true, own: [], ownLoaded: false, maps: [], mapsLoaded: false, mapsLoading: false, favorites: new Set(), codes: new Map(), codeVersions: new Map(), query: "", scope: "all", sort: "random", seed: Math.random(), visible: 60, detail: null, author: null, authorScripts: null, params: [], indexing: false, editor: null, permissions:null, permissionOwner:"", indexText:"", catalogError:"", authorFilter:"", period:"", withMap:false, onlyFavorites:false, authorQuery:"", authorSort:"new", updates:[] };
   const languages = ["system", "en", "ru", "kk", "uk", "be", "pl", "sr", "hu", "zh-Hans", "ja", "pt-BR", "es", "it", "de", "nl"];
   const bundled = location.hostname === "patrick-9936.github.io";
   // The VPS is retired: login and private calls go through the Supabase Edge Function,
@@ -165,7 +165,7 @@
     main.innerHTML = heading(tr("Библиотека"), tr("Скрипты из списка авторов"), catalog ? `${items.length} ${tr("скриптов")}` : "").replace('<span class="count">', '<span id="library-count" class="count">') + scriptNotice() + updatesBanner() + `<div class="reference-action">${button("Открыть по UUID / ссылке","open-reference")}</div>` +
       `<div class="toolbar"><label class="field"><span>${e(tr("Поиск"))}</span><input id="search" class="input" type="search" autocomplete="off" placeholder="${e(tr("Название, автор, описание, код или UUID"))}" value="${e(state.query)}"></label><label class="field"><span>${e(tr("ИСКАТЬ В"))}</span><select id="scope" class="select">${[["all","Везде"],["title","Название"],["author","Автор"],["description","Описание"],["code","Код"]].map(([v,t]) => `<option value="${v}" ${state.scope === v ? "selected" : ""}>${e(tr(t))}</option>`).join("")}</select></label><label class="field"><span>${e(tr("СОРТИРОВКА"))}</span><select id="sort" class="select">${[["random","Случайно"],["new","Сначала новые"],["old","Сначала старые"],["az","Название А–Я"],["za","Название Я–А"],["updated","Обновлённые"]].map(([v,t]) => `<option value="${v}" ${state.sort === v ? "selected" : ""}>${e(tr(t))}</option>`).join("")}</select></label></div>` +
       libraryFilters() +
-      `<div id="query-reference" class="query-reference">${scriptReference(state.query)||/nullsbrawl:\/\//i.test(state.query)?button("Открыть скрипт или конфигурацию","open-query"):""}</div><div class="toolbar-note"><span>${e(tr("Везде — название, автор, описание, UUID и загруженный код. Случайно — случайный порядок."))}</span><div class="actions">${button(state.indexing ? "Индексирование…" : "Индексировать код", "index", "small")}${state.sort === "random" ? button("Перемешать", "shuffle", "small") : ""}</div></div>` +
+      `<div id="query-reference" class="query-reference">${scriptReference(state.query)||/nullsbrawl:\/\//i.test(state.query)?button("Открыть скрипт или конфигурацию","open-query"):""}</div><div class="toolbar-note"><span id="library-hint">${e(state.indexing && state.indexText ? state.indexText : tr("Везде — название, автор, описание, UUID и загруженный код. Случайно — случайный порядок."))}</span><div class="actions">${button(state.indexing ? "Остановить индексирование" : "Индексировать код", "index", state.indexing ? "small danger" : "small")}${state.sort === "random" ? button("Перемешать", "shuffle", "small") : ""}</div></div>` +
       `<div id="library-results">${results}</div>`;
   }
   function libraryFilters() {
@@ -270,8 +270,8 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
   const APP_VERSION=window.APP_VERSION||'dev';
   const WEB_RELEASE=APP_VERSION,WEB_RELEASE_ID=APP_VERSION+'-1';
   const releaseChanges={
-    added:['Новый валидатор Luau 1.5.1'],
-    changed:['Исправлена проверка кода и вёрстка кнопок','В каталоге новые авторы']
+    added:['Кэш кода на сервере — индексирование без лимитов'],
+    changed:['Индексирование кода: прогресс и мгновенная остановка']
   };
   function selectedPreference(kind){return localStorage.getItem(kind)||'system';}
   function preferenceLabel(kind,value){return kind==='language'?(value==='system'?tr('Как на устройстве'):languageNames[languages.indexOf(value)]||value):tr(({system:'Как на устройстве',light:'Светлая',dark:'Тёмная'})[value]||'Как на устройстве');}
@@ -843,35 +843,67 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
       });
     } catch { /* Ignore unavailable storage. */ }
   }
-  async function indexCodes() {
-    if (state.indexing) return;
-    if (!state.user) { go("/account"); toast(tr("Сначала войдите в Null’s")); return; }
-    const list = state.catalog?.scripts || [];
-    state.indexing = true; library();
-    await loadCodeCache(list);
-    const pending = list.filter(script => !state.codes.has(script.uuid));
-    const owner=state.user.uuid;let cursor=0,done=list.length-pending.length,failed=0;const fetched=[];
-    const batches=[];for(let offset=0;offset<pending.length;offset+=12)batches.push(pending.slice(offset,offset+12));
-    async function one(){
-      while(cursor<batches.length&&state.indexing&&state.user?.uuid===owner){const batch=batches[cursor++];let remaining=batch;
-        for(let attempt=0;attempt<3&&remaining.length&&state.indexing;attempt++){
-          try{
-            const response=await js("/api/library/code-batch",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ids:remaining.map(script=>script.uuid)})});
-            if(!state.indexing||state.user?.uuid!==owner)return;
-            const retry=[];for(const script of remaining){const row=response.results.find(row=>row.uuid===script.uuid);if(typeof row?.content==="string"){state.codes.set(script.uuid,row.content);state.codeVersions.set(script.uuid,script.updated_at||script.created_at||"");fetched.push({...script,content:row.content});done++;}else if([429,502,503].includes(row?.status)&&attempt<2)retry.push(script);else{failed++;done++;}}
-            remaining=retry;
-          }catch(error){if(error.status===401){state.indexing=false;toast(error.message);return;}if(attempt===2){failed+=remaining.length;done+=remaining.length;remaining=[];}}
-          if(remaining.length)await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));
-        }
-        toast(`${tr("Код: ")}${done} / ${list.length}`);
-      }
-    }
-    await Promise.all(Array.from({length:Math.min(3,batches.length)},one));
-    if(state.user?.uuid!==owner){state.indexing=false;return;}
-    await saveCodeCache(fetched);
-    state.indexing = false; if (routePath() === "/") library();
-    toast(`${tr("Код: ")}${state.codes.size} / ${list.length}${failed ? " · " + failed + " " + tr("недоступно") : ""}`);
+  let indexRun=0;
+  function setIndexHint(text){state.indexText=text;const hint=document.getElementById("library-hint");if(hint)hint.textContent=text;}
+  function stopIndexing(){
+    if(!state.indexing)return;
+    indexRun++;state.indexing=false;state.indexText="";
+    toast(tr("Индексирование остановлено"));
+    if(routePath()==="/")library();
   }
+  async function indexCodes() {
+    if(state.indexing){stopIndexing();return;}
+    if (!state.user) { go("/account"); toast(tr("Сначала войдите в Null’s")); return; }
+    const run=++indexRun,list=state.catalog?.scripts||[],owner=state.user.uuid;
+    state.indexing=true;state.indexText=tr("Код: ")+"0 / "+list.length;library();
+    let finished=false;
+    try{
+      await loadCodeCache(list);
+      const pending=list.filter(script=>!state.codes.has(script.uuid));
+      let cursor=0,done=list.length-pending.length,failed=0;const fetched=[];
+      const alive=()=>run===indexRun&&state.indexing&&state.user?.uuid===owner;
+      setIndexHint(tr("Код: ")+done+" / "+list.length);
+      setIndexHint(tr("Код: ")+state.codes.size+" / "+list.length);
+      const batches=[];for(let offset=0;offset<pending.length;offset+=12)batches.push(pending.slice(offset,offset+12));
+      async function one(){
+        while(alive()&&cursor<batches.length){
+          let remaining=batches[cursor++];
+          for(let attempt=0;attempt<3&&remaining.length&&alive();attempt++){
+            let response=null;
+            try{
+              response=await js("/api/library/code-batch",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ids:remaining.map(script=>script.uuid)})});
+            }catch(error){
+              if(error&&error.status===401){if(alive()){state.indexing=false;state.indexText="";toast(error.message);}return;}
+              if(attempt===2){failed+=remaining.length;done+=remaining.length;remaining=[];setIndexHint(tr("Код: ")+state.codes.size+" / "+list.length);break;}
+              await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));continue;
+            }
+            if(!alive())return;
+            const results=Array.isArray(response&&response.results)?response.results:[];
+            const retry=[];
+            for(const script of remaining){
+              const row=results.find(item=>item&&item.uuid===script.uuid);
+              if(row&&typeof row.content==="string"){state.codes.set(script.uuid,row.content);state.codeVersions.set(script.uuid,script.updated_at||script.created_at||"");fetched.push({...script,content:row.content});done++;}
+              else if(row&&[429,502,503].includes(row.status)&&attempt<2)retry.push(script);
+              else{failed++;done++;}
+            }
+            remaining=retry;
+            setIndexHint(tr("Код: ")+state.codes.size+" / "+list.length);
+            toast(`${tr("Код: ")}${state.codes.size} / ${list.length}`);
+            if(remaining.length)await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));
+          }
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(3,batches.length)},one));
+      if(!alive())return;
+      await saveCodeCache(fetched);
+      finished=true;state.indexing=false;state.indexText="";
+      if(routePath()==="/")library();
+      toast(`${tr("Код: ")}${state.codes.size} / ${list.length}${failed?" · "+failed+" "+tr("недоступно"):""}`);
+    } finally {
+      if(!finished&&run===indexRun&&state.indexing){state.indexing=false;state.indexText="";if(routePath()==="/")library();}
+    }
+  }
+
   function roomLink(id, token, values, banned = [], map = null) {
     return window.BATTLE_RULES.link(window.BATTLE_CONFIG, id, token, values, banned, map);
   }

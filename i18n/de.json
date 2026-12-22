@@ -599,5 +599,8 @@
   "Сайт стал быстрее, без лагов": "Schnellere Seite, kein Ruckeln",
   "Новый валидатор Luau 1.5.1": "Neuer Luau-1.5.1-Validator",
   "Исправлена проверка кода и вёрстка кнопок": "Code-Prüfung und Button-Layout korrigiert",
-  "В каталоге новые авторы": "Neue Autoren im Katalog"
+  "В каталоге новые авторы": "Neue Autoren im Katalog",
+  "Индексирование остановлено": "Indizierung gestoppt",
+  "Кэш кода на сервере — индексирование без лимитов": "Code-Cache auf dem Server — Indizierung ohne Limits",
+  "Индексирование кода: прогресс и мгновенная остановка": "Code-Indizierung: Fortschritt und sofortiger Stopp"
 }

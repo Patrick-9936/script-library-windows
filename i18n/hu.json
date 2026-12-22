@@ -599,5 +599,8 @@
   "Сайт стал быстрее, без лагов": "Gyorsabb oldal, lag nélkül",
   "Новый валидатор Luau 1.5.1": "Új Luau 1.5.1 ellenőrző",
   "Исправлена проверка кода и вёрстка кнопок": "Javított kódellenőrzés és gombolygatás",
-  "В каталоге новые авторы": "Új szerzők a katalógusban"
+  "В каталоге новые авторы": "Új szerzők a katalógusban",
+  "Индексирование остановлено": "Az indexelés leállítva",
+  "Кэш кода на сервере — индексирование без лимитов": "Szerveroldali kódgyorsítótár — indexelés korlátok nélkül",
+  "Индексирование кода: прогресс и мгновенная остановка": "Kódindexelés: élő haladás és azonnali leállítás"
 }
