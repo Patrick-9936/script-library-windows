@@ -589,9 +589,12 @@
   "Уведомления запрещены в настройках Android": "Meldingen zijn geblokkeerd in de Android-instellingen",
   "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются.": "Alleen een willekeurige ID, het platform, de versie, de activiteitsdata en een pseudonieme account-hash worden verstuurd. Cookies, tokens en het wachtwoord worden nooit verstuurd. Scriptcode en e-mail ook niet.",
   "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются. Отключить можно в настройках.": "Alleen een willekeurige ID, het platform, de versie, de activiteitsdata en een pseudonieme account-hash worden verstuurd. Cookies, tokens en het wachtwoord worden nooit verstuurd. Scriptcode en e-mail ook niet. Uitzetten kan in de instellingen.",
-  "Очистить": "Wissen",
   "Liquid Glass интерфейс на WebGL2": "Liquid Glass-interface op WebGL2",
   "Стеклянные кнопки, поля и списки": "Glazen knoppen, velden en lijsten",
   "Телеметрия больше не отправляет токены": "Telemetrie verstuurt geen tokens meer",
-  "Исправления стабильности и производительности": "Stabiliteits- en prestatieverbeteringen"
+  "Исправления стабильности и производительности": "Stabiliteits- en prestatieverbeteringen",
+  "Liquid Glass на всех платформах": "Liquid Glass op elk platform",
+  "Плавные стеклянные панели и анимации": "Vloeiende glaspanelen en beweging",
+  "Исправлены цвета и вёрстка": "Kleuren en layout hersteld",
+  "Сайт стал быстрее, без лагов": "Snellere site, geen lag"
 }

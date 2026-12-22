@@ -589,9 +589,12 @@
   "Уведомления запрещены в настройках Android": "Az értesítések le vannak tiltva az Android beállításaiban",
   "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются.": "Csak egy véletlen azonosító, a platform, a verzió, az aktivitás dátumai és a fiók álnevesített hash-e kerül elküldésre. Cookie, token és jelszó soha nem kerül elküldésre. Szkriptkód és e-mail sem.",
   "Отправляются только случайный идентификатор, платформа, версия, даты активности и обезличенный хеш аккаунта. Cookie, токены и пароль не передаются. Код скриптов и почта тоже не отправляются. Отключить можно в настройках.": "Csak egy véletlen azonosító, a platform, a verzió, az aktivitás dátumai és a fiók álnevesített hash-e kerül elküldésre. Cookie, token és jelszó soha nem kerül elküldésre. Szkriptkód és e-mail sem. A beállításokban kikapcsolható.",
-  "Очистить": "Törlés",
   "Liquid Glass интерфейс на WebGL2": "Liquid Glass felület WebGL2-n",
   "Стеклянные кнопки, поля и списки": "Üveg gombok, mezők és listák",
   "Телеметрия больше не отправляет токены": "A telemetria már nem küld tokeneket",
-  "Исправления стабильности и производительности": "Stabilitási és teljesítményjavítások"
+  "Исправления стабильности и производительности": "Stabilitási és teljesítményjavítások",
+  "Liquid Glass на всех платформах": "Liquid Glass minden platformon",
+  "Плавные стеклянные панели и анимации": "Sima üvegfelületek és mozgás",
+  "Исправлены цвета и вёрстка": "Javított színek és elrendezés",
+  "Сайт стал быстрее, без лагов": "Gyorsabb oldal, lag nélkül"
 }

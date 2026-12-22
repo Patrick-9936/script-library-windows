@@ -270,8 +270,8 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
   const APP_VERSION=window.APP_VERSION||'dev';
   const WEB_RELEASE=APP_VERSION,WEB_RELEASE_ID=APP_VERSION+'-1';
   const releaseChanges={
-    added:['Liquid Glass интерфейс на WebGL2','Стеклянные кнопки, поля и списки'],
-    changed:['Телеметрия больше не отправляет токены','Исправления стабильности и производительности']
+    added:['Liquid Glass на всех платформах','Плавные стеклянные панели и анимации'],
+    changed:['Исправлены цвета и вёрстка','Сайт стал быстрее, без лагов']
   };
   function selectedPreference(kind){return localStorage.getItem(kind)||'system';}
   function preferenceLabel(kind,value){return kind==='language'?(value==='system'?tr('Как на устройстве'):languageNames[languages.indexOf(value)]||value):tr(({system:'Как на устройстве',light:'Светлая',dark:'Тёмная'})[value]||'Как на устройстве');}

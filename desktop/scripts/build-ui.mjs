@@ -140,7 +140,6 @@ const page = read("web/index.html")
   .replace("__SCRIPT_SOURCE__", () => escape(read("web/script-source.js")))
   .replace("__SETTINGS_SYNC__", () => escape(read("web/settings-sync.js")))
   .replace("__SCRIPT__", () => escape(app))
-  .replace("__LIQUID_GLASS__", () => escape(read("web/liquid-glass.js")))
   .replace("__BATTLE_RULES__", () => escape(read("web/battle-rules.js")))
   .replace("__CATALOG_TOOLS__", () => escape(read("web/catalog-tools.js")))
   // Same version as the installer: tauri.conf.json, stamped from VERSION by the release workflow.
@@ -150,7 +149,7 @@ const page = read("web/index.html")
   .replace("__BRAWLERS__", () => read("web/brawlers.json"))
   .replace("__BRAWLER_ICONS__", () => JSON.stringify(brawlerIcons));
 
-if (/__LIQUID_GLASS__|__STYLE__|__SCRIPT__|__BATTLE__|__I18N__|__BRAWLERS__|__BRAWLER_ICONS__|__SCRIPT_SOURCE__|__SETTINGS_SYNC__|__BATTLE_RULES__|__CATALOG_TOOLS__|__VERSION__/.test(page)) {
+if (/__STYLE__|__SCRIPT__|__BATTLE__|__I18N__|__BRAWLERS__|__BRAWLER_ICONS__|__SCRIPT_SOURCE__|__SETTINGS_SYNC__|__BATTLE_RULES__|__CATALOG_TOOLS__|__VERSION__/.test(page)) {
   throw new Error("Не подставился один из ресурсов страницы");
 }
 

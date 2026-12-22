@@ -617,3 +617,37 @@ body.sl-spacious .grid {
   :root { --sl-glass: var(--card); }
   body.sl-mica .app { background: var(--page); }
 }
+
+/* 2.0 — Liquid Glass chrome */
+.sl-titlebar {
+  background: rgba(255, 255, 255, .66);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  border-bottom: 1px solid rgba(255, 255, 255, .72);
+  box-shadow: 0 6px 22px rgba(20, 30, 70, .08);
+}
+.sl-icon-button, .sl-window-button { border-radius: 9px; transition: background .15s, color .15s; }
+.sl-icon-button:hover, .sl-window-button:hover { background: rgba(255, 255, 255, .62); color: var(--ink); }
+.sl-palette-box, .sl-settings-box, .sl-download-manager {
+  background: rgba(250, 251, 255, .9);
+  border: 1px solid rgba(255, 255, 255, .94);
+  border-radius: 28px;
+  box-shadow: 0 34px 100px rgba(10, 18, 45, .38), inset 0 1px 0 rgba(255, 255, 255, .8);
+  backdrop-filter: blur(32px) saturate(170%);
+  -webkit-backdrop-filter: blur(32px) saturate(170%);
+}
+.sl-palette { background: rgba(8, 12, 24, .42); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.sl-settings { background: rgba(8, 12, 24, .42); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.sl-palette-item.active, .sl-palette-item:hover { background: rgba(70, 102, 224, .14); border-radius: 14px; }
+.sl-settings-box .sl-actions .button, .sl-palette-hint { color: var(--muted); }
+.sl-download-row { border-radius: 16px; border: 1px solid rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .55); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sl-titlebar { background: rgba(13, 19, 34, .8); border-bottom-color: rgba(255, 255, 255, .1); box-shadow: 0 6px 22px rgba(0, 0, 0, .35); }
+  :root:not([data-theme="light"]) .sl-icon-button:hover, :root:not([data-theme="light"]) .sl-window-button:hover { background: rgba(255, 255, 255, .12); color: #eef2fb; }
+  :root:not([data-theme="light"]) .sl-palette-box, :root:not([data-theme="light"]) .sl-settings-box, :root:not([data-theme="light"]) .sl-download-manager { background: rgba(15, 21, 36, .94); border-color: rgba(255, 255, 255, .13); box-shadow: 0 34px 100px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, .08); }
+  :root:not([data-theme="light"]) .sl-download-row { background: rgba(28, 38, 60, .6); border-color: rgba(255, 255, 255, .1); }
+}
+:root[data-theme="dark"] .sl-titlebar { background: rgba(13, 19, 34, .8); border-bottom-color: rgba(255, 255, 255, .1); box-shadow: 0 6px 22px rgba(0, 0, 0, .35); }
+:root[data-theme="dark"] .sl-icon-button:hover, :root[data-theme="dark"] .sl-window-button:hover { background: rgba(255, 255, 255, .12); color: #eef2fb; }
+:root[data-theme="dark"] .sl-palette-box, :root[data-theme="dark"] .sl-settings-box, :root[data-theme="dark"] .sl-download-manager { background: rgba(15, 21, 36, .94); border-color: rgba(255, 255, 255, .13); box-shadow: 0 34px 100px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, .08); }
+:root[data-theme="dark"] .sl-download-row { background: rgba(28, 38, 60, .6); border-color: rgba(255, 255, 255, .1); }
