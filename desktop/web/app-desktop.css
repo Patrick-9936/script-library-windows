@@ -610,3 +610,10 @@ body.sl-spacious .grid {
   color: var(--ink);
   cursor: pointer;
 }
+
+/* WebView2 109 (Windows 7 SP1, 8.1) has no color-mix(), and an invalid
+   --sl-glass would leave the titlebar of this undecorated window see-through. */
+@supports not (color: color-mix(in srgb, #000 50%, #fff)) {
+  :root { --sl-glass: var(--card); }
+  body.sl-mica .app { background: var(--page); }
+}

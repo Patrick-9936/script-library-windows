@@ -459,6 +459,16 @@
 
   const normalizeAccent = value => typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value.toLowerCase() : "";
 
+  // A fresh profile has no stored accent: the settings dialog then shows the
+  // colour the stylesheet picked for the current theme instead of a stray hex.
+  const fallbackAccent = () => {
+    try {
+      return normalizeAccent(getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()) || "#b35b35";
+    } catch {
+      return "#b35b35";
+    }
+  };
+
   const appearance = () => ({
     theme: localStorage.getItem("theme") || "system",
     accent: normalizeAccent(localStorage.getItem("accent") || ""),
@@ -623,6 +633,7 @@
   const openSettings = () => {
     if (settings) return;
     const value = appearance();
+    const shown = value.accent || fallbackAccent();
     const extra = read();
     const root = document.createElement("div");
     root.className = "sl-settings";
@@ -642,7 +653,7 @@
             color === value.accent ? "active" : ""
           }" style="--swatch:${color || "transparent"}"><span>${label}</span></button>`
       ).join(""),
-      '</div><div class="sl-accent-editor"><label>Цвет <input type="color" data-accent-picker value="${value.accent || "#b35b35"}"></label><label>HEX <input type="text" data-accent-hex value="${value.accent}" maxlength="7" placeholder="#rrggbb" pattern="^#[0-9a-fA-F]{6}$" spellcheck="false"></label><div class="sl-accent-rgb"><label>R <input type="number" data-accent-rgb="0" min="0" max="255" value="${value.accent ? parseInt(value.accent.slice(1,3),16) : 179}"></label><label>G <input type="number" data-accent-rgb="1" min="0" max="255" value="${value.accent ? parseInt(value.accent.slice(3,5),16) : 91}"></label><label>B <input type="number" data-accent-rgb="2" min="0" max="255" value="${value.accent ? parseInt(value.accent.slice(5,7),16) : 53}"></label></div><button type="button" data-accent-reset>Сбросить</button></div><p class="sl-note" data-accent-error aria-live="polite"></p></section>',
+      `</div><div class="sl-accent-editor"><label>Цвет <input type="color" data-accent-picker value="${shown}"></label><label>HEX <input type="text" data-accent-hex value="${shown}" maxlength="7" placeholder="#rrggbb" pattern="^#[0-9a-fA-F]{6}$" spellcheck="false"></label><div class="sl-accent-rgb"><label>R <input type="number" data-accent-rgb="0" min="0" max="255" value="${parseInt(shown.slice(1,3),16)}"></label><label>G <input type="number" data-accent-rgb="1" min="0" max="255" value="${parseInt(shown.slice(3,5),16)}"></label><label>B <input type="number" data-accent-rgb="2" min="0" max="255" value="${parseInt(shown.slice(5,7),16)}"></label></div><button type="button" data-accent-reset>Сбросить</button></div><p class="sl-note" data-accent-error aria-live="polite"></p></section>`,
       '<section><h3>Плотность</h3>',
       segment("density", [["compact", "Компактно"], ["comfortable", "Обычно"], ["spacious", "Просторно"]], value.density),
       "</section>",
@@ -650,10 +661,15 @@
       `<label class="sl-check"><input type="checkbox" data-flag="transparent" ${extra.transparent ? "checked" : ""}> Прозрачные поверхности (Mica/Fluent)</label>`,
       `<label class="sl-check"><input type="checkbox" data-flag="closeToTray" ${extra.closeToTray === false ? "" : "checked"}> При закрытии сворачивать приложение в трей</label>`,
       "</section>",
-      '<section><h3>Уведомления</h3>',
-      `<label class="sl-check"><input type="checkbox" data-flag="notifications" ${extra.notifications === false ? "" : "checked"}> Системные уведомления</label>`,
-      '<p class="sl-note" data-notification-status aria-live="polite">Уведомления об обновлениях и завершении загрузок.</p>',
-      "</section>",
+      // The legacy build has no notification plugin: Windows 7 has no WinRT.
+      ...(window.__TAURI__?.notification
+        ? [
+            '<section><h3>Уведомления</h3>',
+            `<label class="sl-check"><input type="checkbox" data-flag="notifications" ${extra.notifications === false ? "" : "checked"}> Системные уведомления</label>`,
+            '<p class="sl-note" data-notification-status aria-live="polite">Уведомления об обновлениях и завершении загрузок.</p>',
+            "</section>",
+          ]
+        : []),
       '<section><h3>Интеграции</h3>',
       '<p class="sl-note" data-code-status>Проверяю Visual Studio Code…</p>',
       '<div class="sl-actions"><button type="button" data-native="open-script">Открыть файл Lua/Luau…</button></div>',
@@ -734,9 +750,9 @@
         root.querySelectorAll("[data-accent]").forEach(button => button.classList.toggle("active", button === accent));
         if (color) syncAccentInputs(color);
         else {
-          root.querySelector("[data-accent-picker]").value = "#b35b35";
+          root.querySelector("[data-accent-picker]").value = fallbackAccent();
           root.querySelector("[data-accent-hex]").value = "";
-          root.querySelectorAll("[data-accent-rgb]").forEach((input, index) => input.value = [179, 91, 53][index]);
+          root.querySelectorAll("[data-accent-rgb]").forEach((input, index) => input.value = String(parseInt(fallbackAccent().slice(1 + index * 2, 3 + index * 2), 16)));
         }
         applyAppearance();
         return;
@@ -745,9 +761,9 @@
         localStorage.removeItem("accent");
         window.dispatchEvent(new CustomEvent("script-library-preference-change", { detail: { key: "accent", value: "" } }));
         root.querySelectorAll("[data-accent]").forEach(button => button.classList.toggle("active", !button.dataset.accent));
-        root.querySelector("[data-accent-picker]").value = "#b35b35";
+        root.querySelector("[data-accent-picker]").value = fallbackAccent();
         root.querySelector("[data-accent-hex]").value = "";
-        root.querySelectorAll("[data-accent-rgb]").forEach((input, index) => input.value = [179, 91, 53][index]);
+        root.querySelectorAll("[data-accent-rgb]").forEach((input, index) => input.value = String(parseInt(fallbackAccent().slice(1 + index * 2, 3 + index * 2), 16)));
         root.querySelector("[data-accent-error]").textContent = "";
         applyAppearance();
         return;
@@ -792,7 +808,9 @@
           .then(update => {
             if (!status) return;
             if (!update?.available || !update.url) {
-              status.textContent = `Установлена последняя версия (${update?.current || "неизвестно"}).`;
+              status.textContent = update?.legacy
+                ? `Legacy-сборка ${update.current}: обновления ставятся вручную.`
+                : `Установлена последняя версия (${update?.current || "неизвестно"}).`;
               return;
             }
             status.textContent = `Доступна версия ${update.latest}.`;
