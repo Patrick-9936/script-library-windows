@@ -596,5 +596,8 @@
   "Liquid Glass на всех платформах": "Liquid Glass on every platform",
   "Плавные стеклянные панели и анимации": "Smooth glass panels and motion",
   "Исправлены цвета и вёрстка": "Fixed colours and layout",
-  "Сайт стал быстрее, без лагов": "Faster site, no lag"
+  "Сайт стал быстрее, без лагов": "Faster site, no lag",
+  "Новый валидатор Luau 1.5.1": "New Luau 1.5.1 validator",
+  "Исправлена проверка кода и вёрстка кнопок": "Fixed code checking and button layout",
+  "В каталоге новые авторы": "New authors in the catalog"
 }

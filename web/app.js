@@ -270,8 +270,8 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
   const APP_VERSION=window.APP_VERSION||'dev';
   const WEB_RELEASE=APP_VERSION,WEB_RELEASE_ID=APP_VERSION+'-1';
   const releaseChanges={
-    added:['Liquid Glass на всех платформах','Плавные стеклянные панели и анимации'],
-    changed:['Исправлены цвета и вёрстка','Сайт стал быстрее, без лагов']
+    added:['Новый валидатор Luau 1.5.1'],
+    changed:['Исправлена проверка кода и вёрстка кнопок','В каталоге новые авторы']
   };
   function selectedPreference(kind){return localStorage.getItem(kind)||'system';}
   function preferenceLabel(kind,value){return kind==='language'?(value==='system'?tr('Как на устройстве'):languageNames[languages.indexOf(value)]||value):tr(({system:'Как на устройстве',light:'Светлая',dark:'Тёмная'})[value]||'Как на устройстве');}
@@ -426,7 +426,41 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
       `<form id="script-editor" class="panel editor"><label class="field"><span>${e(tr("Название"))}</span><input class="input" name="name" minlength="3" maxlength="32" required value="${e(editor.original.name)}"></label><label class="field"><span>${e(tr("Описание"))}</span><textarea class="input editor-description" name="description" maxlength="1024">${e(editor.original.description)}</textarea></label><label class="field"><span>${e(tr("Карта"))}</span><select class="select" name="map"><option value="">${e(tr("Без карты"))}</option>${state.maps.map(map=>`<option value="${e(map.user_map_id)}" ${map.user_map_id===editor.original.user_map_id?"selected":""}>${e(map.name)} · ${e(map.internal_id)}</option>`).join("")}</select></label><div class="field"><span>${e(tr("Код Luau"))}</span>${codeSearchMarkup()}<div class="editor-code">${lineGutterMarkup()}<pre class="editor-highlight" aria-hidden="true"><code id="editor-preview"></code></pre><textarea class="editor-source" name="content" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" required>${e(sourceForUse(editor.original.content))}</textarea></div></div><section class="code-validation"><label class="validation-toggle"><input type="checkbox" data-validate-enabled>${e(tr("Проверка синтаксиса"))}</label><div data-validation-controls hidden><p class="sub">${e(tr("Проверяет синтаксис Luau, не запускает скрипт."))}</p><button type="button" class="button small" data-validate-code>${icon("check")}${e(tr("Проверить код"))}</button><p data-validation-result role="status"></p></div></section><div class="actions"> <button class="button primary" type="submit">${e(tr("Сохранить на сервере"))}</button></div></form>`;
     const source=main.querySelector('.editor-source');bindValidation(source);source.codeSearch=bindCodeSearch(main.querySelector('.code-tools'),source,main.querySelector('#editor-preview'),true);
   }
-  function bindValidation(source){const form=source.form,toggle=form.querySelector("[data-validate-enabled]"),controls=form.querySelector("[data-validation-controls]"),button=form.querySelector("[data-validate-code]"),result=form.querySelector("[data-validation-result]");let worker=null,timer;const stop=()=>{clearTimeout(timer);worker?.terminate();worker=null;button.disabled=false;};toggle.checked=localStorage.getItem("validate-code")==="true";controls.hidden=!toggle.checked;toggle.onchange=()=>{localStorage.setItem("validate-code",String(toggle.checked));controls.hidden=!toggle.checked;stop();result.textContent="";};source.addEventListener("input",()=>{stop();result.textContent="";});button.onclick=()=>{stop();if(source.value.length>1000000){result.textContent=tr("Код слишком большой для проверки");return;}button.disabled=true;result.textContent=tr("Проверяю код…");const finish=data=>{stop();if(!source.isConnected)return;result.textContent=data.valid?tr("Синтаксических ошибок нет"):data.diagnostic?tr("Ошибка синтаксиса")+String.fromCharCode(10)+data.diagnostic:tr("Проверка недоступна. Попробуйте снова.");result.classList.toggle("validation-ok",data.valid===true);};try{worker=new Worker(new URL("/validator/worker.js",location.origin),{type:"module"});worker.onmessage=event=>finish(event.data);worker.onerror=()=>finish({valid:false});timer=setTimeout(()=>finish({valid:false}),10000);worker.postMessage(source.value);}catch{finish({valid:false});}};}
+  let validatorWorker=null,validatorPending=null,validatorSeq=0;
+  function validatorEngine(){
+    if(validatorWorker)return validatorWorker;
+    const worker=new Worker(new URL("/validator/worker.js",location.origin),{type:"module"});
+    worker.onmessage=event=>{const data=event.data;if(!data||typeof data!=="object"||!data.id)return;if(validatorPending&&validatorPending.id===data.id){const pending=validatorPending;validatorPending=null;clearTimeout(pending.timer);pending.finish(data.result||{valid:false,reason:"unavailable"});}};
+    worker.onerror=()=>{const pending=validatorPending;validatorPending=null;try{worker.terminate();}catch{}if(validatorWorker===worker)validatorWorker=null;if(pending){clearTimeout(pending.timer);pending.finish({valid:false,reason:"unavailable"});}};
+    validatorWorker=worker;return worker;
+  }
+  function resetValidator(){if(validatorPending){clearTimeout(validatorPending.timer);validatorPending.finish({valid:false,reason:"cancelled"});validatorPending=null;}}
+  function bindValidation(source){
+    const form=source.form,toggle=form.querySelector("[data-validate-enabled]"),controls=form.querySelector("[data-validation-controls]"),button=form.querySelector("[data-validate-code]"),result=form.querySelector("[data-validation-result]");
+    let timer=0;
+    const paint=data=>{
+      if(!source.isConnected)return;
+      button.disabled=false;
+      if(data.reason==="cancelled"){result.textContent="";result.classList.remove("validation-ok");return;}
+      result.textContent=data.valid?tr("Синтаксических ошибок нет"):data.diagnostic?tr("Ошибка синтаксиса")+String.fromCharCode(10)+data.diagnostic:tr("Проверка недоступна. Попробуйте снова.");
+      result.classList.toggle("validation-ok",data.valid===true);
+    };
+    const stop=()=>{clearTimeout(timer);if(validatorPending){clearTimeout(validatorPending.timer);validatorPending=null;}button.disabled=false;};
+    toggle.checked=localStorage.getItem("validate-code")==="true";controls.hidden=!toggle.checked;
+    toggle.onchange=()=>{localStorage.setItem("validate-code",String(toggle.checked));controls.hidden=!toggle.checked;stop();result.textContent="";};
+    source.addEventListener("input",()=>{stop();result.textContent="";});
+    button.onclick=()=>{
+      stop();
+      const text=source.value;
+      if(text.length>1000000){result.textContent=tr("Код слишком большой для проверки");return;}
+      button.disabled=true;result.textContent=tr("Проверяю код…");result.classList.remove("validation-ok");
+      const id=++validatorSeq;
+      validatorPending={id,finish:paint,timer:setTimeout(()=>{if(validatorPending&&validatorPending.id===id){validatorPending=null;button.disabled=false;result.textContent=tr("Проверка недоступна. Попробуйте снова.");}},45000)};
+      try{validatorEngine().postMessage({id,source:text});}
+      catch{clearTimeout(validatorPending.timer);validatorPending=null;button.disabled=false;result.textContent=tr("Проверка недоступна. Попробуйте снова.");}
+    };
+  }
+
   function syncEditorScroll(source){const preview=source.parentElement.querySelector(".editor-highlight");if(preview){preview.scrollTop=0;preview.scrollLeft=0;}syncCodeLines(source);}
   document.addEventListener("scroll",event=>{if(event.target.matches?.(".editor-source"))syncEditorScroll(event.target);},true);
   async function saveEditor(form) {
